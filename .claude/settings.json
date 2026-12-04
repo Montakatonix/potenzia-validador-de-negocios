@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch",
+      "Bash(node herramientas/proyecto.mjs *)",
+      "Bash(node herramientas/clientes.mjs *)",
+      "Bash(node herramientas/mercado.mjs *)",
+      "Bash(node herramientas/finanzas.mjs *)",
+      "Bash(node herramientas/panel.mjs *)",
+      "Bash(open panel.html)",
+      "Edit(/proyectos/**)"
+    ]
+  }
+}

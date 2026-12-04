@@ -1,0 +1,7 @@
+# Sistema
+.DS_Store
+Thumbs.db
+node_modules/
+
+# Copias temporales al sincronizar con el panel publicado (ver CHAT.md)
+.nube/

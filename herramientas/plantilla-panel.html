@@ -1,0 +1,2326 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de proyectos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root {
+  color-scheme: light;
+  --pagina: #f9f9f9;
+  --superficie: #ffffff;
+  --tinta: #191919;
+  --tinta-2: #666666;
+  --rejilla: #e7e7e7;
+  --eje: #c2c2c2;
+  --borde: rgba(11, 11, 11, 0.10);
+  --acento: #257de0;
+  --acento-suave: #84b9f3;
+  --banda: rgba(37, 125, 224, 0.10);
+  --bueno: #0aac23;
+  --aviso: #fbb315;
+  --serio: #f18a59;
+  --critico: #dc3c3d;
+  --no-2: #ec4647;   --no-2-tinta: #ffffff;
+  --no-1: #f4a1a1;   --no-1-tinta: #0b0b0b;
+  --neutro: #efefef; --neutro-tinta: #191919;
+  --si-1: #84b9f3;   --si-1-tinta: #0b0b0b;
+  --si-2: #257de0;   --si-2-tinta: #ffffff;
+  --hover: rgba(11, 11, 11, 0.04);
+  --sombra: 0 1px 2px rgba(11, 11, 11, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --pagina: #0b0b0b; --superficie: #191919; --tinta: #efefef; --tinta-2: #9c9c9c;
+    --rejilla: #303030; --eje: #474747; --borde: rgba(255, 255, 255, 0.10);
+    --acento: #338ced; --acento-suave: #1b64be; --banda: rgba(51, 140, 237, 0.16);
+    --no-2: #eb6263; --no-2-tinta: #0b0b0b; --no-1: #a53b3c; --no-1-tinta: #ffffff;
+    --neutro: #383838; --neutro-tinta: #efefef;
+    --si-1: #1b64be; --si-1-tinta: #ffffff; --si-2: #519ced; --si-2-tinta: #0b0b0b;
+    --hover: rgba(255, 255, 255, 0.05); --sombra: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --pagina: #0b0b0b; --superficie: #191919; --tinta: #efefef; --tinta-2: #9c9c9c;
+  --rejilla: #303030; --eje: #474747; --borde: rgba(255, 255, 255, 0.10);
+  --acento: #338ced; --acento-suave: #1b64be; --banda: rgba(51, 140, 237, 0.16);
+  --no-2: #eb6263; --no-2-tinta: #0b0b0b; --no-1: #a53b3c; --no-1-tinta: #ffffff;
+  --neutro: #383838; --neutro-tinta: #efefef;
+  --si-1: #1b64be; --si-1-tinta: #ffffff; --si-2: #519ced; --si-2-tinta: #0b0b0b;
+  --hover: rgba(255, 255, 255, 0.05); --sombra: none;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--pagina);
+  color: var(--tinta);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; }
+a { color: var(--acento); }
+h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
+.secundario { color: var(--tinta-2); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Barra superior */
+.barra {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px max(24px, env(safe-area-inset-right, 0px)) 12px max(24px, env(safe-area-inset-left, 0px));
+  background: var(--superficie); border-bottom: 1px solid var(--borde);
+}
+.barra h1 { font-size: 16px; font-weight: 600; }
+.barra .sub { font-size: 13px; color: var(--tinta-2); }
+.marca { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.boton {
+  border: 1px solid var(--borde); background: var(--superficie); border-radius: 8px;
+  padding: 6px 12px; cursor: pointer; font-size: 13px; white-space: nowrap;
+}
+.boton:hover { background: var(--hover); }
+.boton:focus-visible, .proyecto:focus-visible, .pestana:focus-visible, .fase-nombre:focus-visible, svg:focus-visible {
+  outline: 2px solid var(--acento); outline-offset: 2px;
+}
+
+/* Pestañas Oficina / Proyectos (solo en el panel publicado) */
+.vistas { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--hover); border: 1px solid var(--borde); }
+.vistas button { border: 0; background: none; border-radius: 7px; padding: 5px 14px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--tinta-2); }
+.vistas button[aria-selected="true"] { background: var(--superficie); color: var(--tinta); box-shadow: var(--sombra); }
+.vistas button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.cabeza-izq { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-width: 0; }
+
+/* Estructura */
+.cuerpo { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100vh - 57px); }
+.sin-lista .cuerpo { grid-template-columns: minmax(0, 1fr); }
+.lista { border-right: 1px solid var(--borde); padding: 16px 12px 16px max(12px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 8px; }
+.lista h2 { font-size: 12px; font-weight: 600; color: var(--tinta-2); text-transform: uppercase; letter-spacing: .04em; padding: 0 8px 4px; }
+.principal { padding: 24px max(24px, env(safe-area-inset-right, 0px)) 24px 24px; max-width: 1240px; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+
+/* Tarjetas de proyecto en la lista */
+.proyecto {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+  text-align: left; width: 100%; padding: 12px; border-radius: 10px;
+  border: 1px solid transparent; background: transparent; cursor: pointer;
+}
+.proyecto:hover { background: var(--hover); }
+.proyecto[aria-current="true"] { background: var(--superficie); border-color: var(--borde); box-shadow: var(--sombra); }
+.proyecto .nombre { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proyecto .nota-lista { font-size: 18px; font-weight: 600; grid-row: span 2; align-self: start; }
+.tira { display: flex; gap: 2px; grid-column: 1 / -1; margin-top: 4px; }
+.proyecto.rama { margin-left: 14px; width: calc(100% - 14px); }
+.rama-lista { font-size: 12px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cabecera .familia { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; color: var(--tinta-2); }
+.cabecera .familia .enlace-boton { font-size: 13px; }
+.tira span { flex: 1; height: 6px; border-radius: 3px; background: var(--rejilla); }
+
+/* Chips de estado: icono + texto, nunca solo color */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--tinta); white-space: nowrap; }
+.chip svg { flex: none; }
+.chip.grande { font-size: 15px; font-weight: 600; }
+
+/* Tarjetas */
+.tarjeta {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px;
+  padding: 20px; box-shadow: var(--sombra); min-width: 0;
+}
+.tarjeta > header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.tarjeta h3 { font-size: 15px; font-weight: 600; }
+.tarjeta .subtitulo { font-size: 13px; color: var(--tinta-2); margin: 2px 0 0; }
+.rejilla { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+.c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c12 { grid-column: span 12; }
+
+/* Cabecera del proyecto */
+.cabecera { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; }
+.cabecera h2 { font-size: 24px; font-weight: 600; }
+.cabecera .resumen { margin: 8px 0 0; max-width: 70ch; }
+.cabecera .meta { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--tinta-2); }
+.heroe { text-align: right; flex: none; }
+.heroe .cifra { font-size: 56px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.heroe .cifra small { font-size: 20px; font-weight: 500; color: var(--tinta-2); letter-spacing: 0; }
+.heroe .pie { font-size: 13px; color: var(--tinta-2); margin-top: 6px; }
+
+/* Cifras clave */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.kpi { background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 14px 16px; box-shadow: var(--sombra); }
+.kpi .etiqueta { font-size: 13px; color: var(--tinta-2); }
+.kpi .valor { font-size: 24px; font-weight: 600; margin-top: 2px; line-height: 1.2; }
+.kpi .nota-kpi { font-size: 12px; color: var(--tinta-2); margin-top: 2px; }
+
+/* Los números del negocio (lo primero del proyecto) */
+.numeros .frase { margin: 0 0 12px; font-size: 15px; max-width: 80ch; }
+.numeros .tabla-numeros { overflow-x: auto; }
+.numeros .num-principal table { max-width: 820px; }
+.numeros th[scope="row"] { font-weight: 500; color: var(--tinta); }
+.numeros thead th { white-space: nowrap; }
+.numeros td { white-space: nowrap; }
+@media (max-width: 600px) {
+  .numeros th, .numeros td { padding: 6px 5px; font-size: 12.5px; }
+  .numeros thead th { white-space: normal; }
+  .numeros th[scope="row"] { min-width: 92px; }
+}
+.numeros tr.resta th[scope="row"] { color: var(--tinta-2); }
+.numeros tr.total th, .numeros tr.total td { font-weight: 600; border-top: 1px solid var(--eje); }
+.numeros tr.seccion th { padding-top: 14px; font-size: 12px; color: var(--tinta-2); }
+.numeros tr.nota-fila th, .numeros tr.nota-fila td { color: var(--tinta-2); font-size: 12px; }
+/* Al desplazar una tabla en horizontal, los nombres de las filas se quedan a la vista. */
+.numeros th[scope="row"], .numeros thead th:first-child, .numeros tr.seccion th { position: sticky; left: 0; background: var(--superficie); z-index: 1; }
+.numeros .bloques { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px 28px; margin-top: 20px; }
+.numeros h4 { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.numeros .pie-numeros { font-size: 12px; color: var(--tinta-2); margin: 12px 0 0; max-width: 90ch; }
+
+/* Bloqueantes y siguiente paso */
+.bloqueantes ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.bloqueantes li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.bloqueantes li svg { margin-top: 3px; }
+.etiqueta-fase { font-size: 12px; color: var(--tinta-2); border: 1px solid var(--borde); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
+.siguiente { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.aviso-antiguo { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; align-items: start; }
+.acciones, .acciones-doc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.acciones { margin-top: 14px; }
+.acciones:empty { display: none; }
+.boton.con-icono { display: inline-flex; align-items: center; gap: 6px; }
+.boton:disabled { opacity: .6; cursor: progress; }
+.estado-descarga { font-size: 13px; color: var(--tinta-2); }
+#documentos > header { flex-wrap: wrap; }
+.oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+.boton.boton-primario { background: var(--tinta); color: var(--superficie); border-color: var(--tinta); font-weight: 600; padding: 8px 16px; }
+.boton.boton-primario:hover { background: var(--tinta); opacity: .9; }
+.tabla-versiones { overflow-x: auto; margin-top: 4px; position: relative; }
+.tabla-versiones table { min-width: 520px; }
+.tabla-versiones th[scope="col"] { font-weight: 600; white-space: nowrap; }
+.tabla-versiones th[scope="row"] { font-weight: 500; color: var(--tinta-2); width: 190px; }
+/* Al desplazar la tabla en horizontal, los nombres de las filas se quedan a la vista. */
+.tabla-versiones th[scope="row"], .tabla-versiones thead th:first-child { position: sticky; left: 0; background: var(--superficie); z-index: 1; }
+@media (max-width: 600px) {
+  .tabla-versiones table { min-width: 0; }
+  .tabla-versiones th[scope="row"] { width: 112px; min-width: 112px; }
+  .tabla-versiones td, .tabla-versiones thead th:not(:first-child) { min-width: 128px; }
+}
+.tabla-versiones td { font-variant-numeric: tabular-nums; }
+.cambios-version { min-width: 180px; max-width: 320px; }
+.delta-version { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--tinta-2); margin-top: 2px; white-space: nowrap; }
+.mejor-version { display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--banda); color: var(--tinta); }
+.fases-versiones { margin-top: 10px; }
+.fases-versiones summary { cursor: pointer; font-size: 13px; color: var(--tinta-2); padding: 4px 0; }
+.rv-form { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.rv-etiqueta { font-weight: 600; font-size: 14px; }
+.rv-form textarea { width: 100%; min-height: 104px; resize: vertical; font: inherit; font-size: 15px; line-height: 1.5; color: var(--tinta); background: var(--pagina); border: 1px solid var(--borde); border-radius: 10px; padding: 12px 14px; box-sizing: border-box; }
+.rv-form textarea:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.rv-modos { display: flex; gap: 8px; flex-wrap: wrap; }
+.rv-modo { flex: 1 1 220px; display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--borde); border-radius: 10px; padding: 9px 12px; cursor: pointer; font-size: 13px; }
+.rv-modo:has(input:checked) { border-color: var(--acento); background: var(--banda); }
+.rv-modo input { margin-top: 2px; accent-color: var(--acento); }
+.rv-enviar { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+.rv-enviar p { margin: 0; flex: 1 1 280px; font-size: 13px; }
+.doc-version select { font: inherit; font-size: 13px; color: var(--tinta); background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; padding: 5px 8px; }
+.rv-contador { margin: -2px 0 0; font-size: 12.5px; color: var(--tinta-2); }
+.rv-faltan { margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--borde); border-left: 3px solid var(--aviso); border-radius: 10px; background: var(--superficie); }
+.rv-faltan p { margin: 0 0 8px; font-size: 13.5px; }
+.rv-faltan ul { margin: 0 0 10px; padding-left: 18px; font-size: 13px; }
+.rv-faltan li { margin: 2px 0; }
+.rv-descargar { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.rv-mejora { font-size: 12.5px; color: var(--tinta); margin-bottom: 2px; }
+.mejorar .mj-estado { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 12px; }
+.mejorar .mj-estado p { margin: 0 0 8px; }
+.mj-rondas { margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.mj-rondas li { font-size: 13.5px; }
+.mj-camino { margin-right: 8px; }
+.mj-notas { color: var(--tinta-2); white-space: nowrap; }
+.mj-prueba { display: block; color: var(--tinta-2); font-size: 12.5px; }
+.mj-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mj-fila .rv-etiqueta { margin: 0; }
+.mj-taller { margin: 10px 0 0; padding-left: 20px; font-size: 13.5px; display: flex; flex-direction: column; gap: 3px; }
+.mj-tu { margin: 6px 0 8px; padding-left: 18px; font-size: 13px; }
+.mj-tu li { margin: 2px 0; }
+.mj-ramas { margin: 12px 0 0; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 12px; }
+.mj-ramas p { margin: 0 0 6px; font-size: 13.5px; }
+.mj-ramas ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.mejorar select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--borde); background: var(--pagina); color: var(--tinta); }
+.mejorar textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borde); background: var(--pagina); color: var(--tinta); resize: vertical; }
+.enlace-boton { border: 0; background: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--acento); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
+.enlace-boton:disabled { opacity: .6; cursor: default; }
+.enlace-boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 3px; }
+.rv-contador[data-lleno="si"] { color: var(--tinta); font-weight: 600; }
+.rv-mensaje { margin: 0; color: var(--tinta); font-size: 13px; border-left: 3px solid var(--critico); padding-left: 10px; }
+.aviso-antiguo svg { margin-top: 3px; }
+code, .codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; background: var(--hover); border: 1px solid var(--borde); border-radius: 6px; padding: 1px 6px; }
+
+/* Fases (lista de medidores) */
+.fases { display: flex; flex-direction: column; }
+.fase {
+  display: grid; grid-template-columns: 22px minmax(90px, 140px) minmax(0, 1fr) 34px 96px;
+  gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid var(--rejilla);
+}
+.fase:first-child { border-top: 0; }
+.c12 .fases { max-width: 860px; }
+.fase .n { color: var(--tinta-2); font-size: 12px; }
+.fase-nombre { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; font-weight: 500; }
+.fase-nombre:hover { color: var(--acento); }
+.fase-nombre[disabled] { cursor: default; color: var(--tinta-2); font-weight: 400; }
+.medidor { height: 8px; border-radius: 4px; background: var(--rejilla); overflow: hidden; }
+.medidor span { display: block; height: 100%; border-radius: 4px; }
+.fase .valor { text-align: right; font-weight: 600; }
+.pendiente { font-size: 12px; color: var(--tinta-2); grid-column: 3 / -1; }
+
+/* Gráficos */
+.grafico { position: relative; width: 100%; }
+.grafico svg { display: block; width: 100%; overflow: visible; }
+.grafico text { font-family: inherit; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--tinta-2); margin: 0 0 8px; padding: 0; list-style: none; }
+.leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+.muestra { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.muestra-linea { width: 14px; height: 2px; border-radius: 1px; display: inline-block; }
+.muestra-punto { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.cifras { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 14px; }
+.cifras div { display: flex; flex-direction: column; }
+.cifras b { font-size: 20px; font-weight: 600; }
+.cifras span { font-size: 12px; color: var(--tinta-2); }
+.sub-grafico { font-size: 13px; font-weight: 600; margin: 18px 0 6px; }
+.fundamentos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.fundamentos li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13px; }
+.fundamentos li svg { width: 14px; height: 14px; }
+.fundamentos li b { font-weight: 600; text-align: right; }
+.fundamentos-falta { font-size: 13px; color: var(--tinta-2); margin: 10px 0 0; }
+.vacio { color: var(--tinta-2); font-size: 13px; padding: 12px 0; }
+
+/* Tablas (vista de tabla y documentos) */
+.vista-tabla { margin-top: 12px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rejilla); vertical-align: top; }
+th { color: var(--tinta-2); font-weight: 600; }
+td.d, th.d { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Documentos */
+.pestanas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.pestana {
+  border: 1px solid var(--borde); background: var(--superficie); border-radius: 999px;
+  padding: 4px 12px; cursor: pointer; font-size: 13px; color: var(--tinta-2);
+}
+.pestana:hover { background: var(--hover); }
+.pestana[aria-selected="true"] { background: var(--tinta); color: var(--superficie); border-color: var(--tinta); }
+.doc { max-width: 80ch; }
+.doc h1 { font-size: 22px; margin: 4px 0 12px; }
+.doc h2 { font-size: 17px; margin: 24px 0 8px; }
+.doc h3 { font-size: 15px; margin: 18px 0 6px; }
+.doc h4, .doc h5, .doc h6 { font-size: 14px; margin: 14px 0 4px; }
+.doc p { margin: 8px 0; }
+.doc ul, .doc ol { margin: 8px 0; padding-left: 22px; }
+.doc li { margin: 3px 0; }
+.doc ul.tareas { list-style: none; padding-left: 4px; }
+.doc li.tarea input { margin: 0 6px 0 0; vertical-align: -1px; }
+.doc blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--eje); color: var(--tinta-2); }
+.doc pre { background: var(--hover); border: 1px solid var(--borde); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12.5px; }
+.doc pre code { background: none; border: 0; padding: 0; }
+.doc .tabla { overflow-x: auto; margin: 10px 0; }
+.doc hr { border: 0; border-top: 1px solid var(--rejilla); margin: 16px 0; }
+
+/* Ayuda e inicio */
+.bienvenida { max-width: 640px; margin: 48px auto; }
+.bienvenida h2 { font-size: 22px; margin-bottom: 8px; }
+.bienvenida ol { padding-left: 20px; }
+.bienvenida li { margin: 6px 0; }
+.pie-panel { font-size: 12px; color: var(--tinta-2); padding: 8px 2px 24px; }
+
+/* Tooltip */
+.tooltip {
+  position: fixed; z-index: 20; pointer-events: none; max-width: 280px;
+  background: var(--superficie); color: var(--tinta); border: 1px solid var(--borde); border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16); padding: 8px 10px; font-size: 12.5px;
+}
+.tooltip .t-titulo { color: var(--tinta-2); margin-bottom: 4px; }
+.tooltip .t-fila { display: flex; align-items: center; gap: 8px; }
+.tooltip .t-fila b { font-weight: 600; }
+.tooltip .t-texto { margin-top: 4px; color: var(--tinta-2); }
+
+/* Móvil y tabletas */
+@media (max-width: 1100px) {
+  .c5, .c6, .c7 { grid-column: span 12; }
+}
+@media (max-width: 860px) {
+  .cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .lista { border-right: 0; border-bottom: 1px solid var(--borde); flex-direction: row; overflow-x: auto; padding: 12px 16px; }
+  .lista h2 { display: none; }
+  .proyecto { min-width: 220px; max-width: 260px; }
+  .proyecto.rama { margin-left: 0; width: 100%; }
+  .principal { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+  .lista { padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); }
+  .barra { padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); position: static; }
+  .barra .sub { display: none; }
+  .cabecera { flex-direction: column-reverse; gap: 8px; }
+  .heroe { text-align: left; }
+  .heroe .cifra { font-size: 48px; }
+  .fase { grid-template-columns: 22px minmax(0, 1fr) 34px 96px; }
+  .fase .medidor { grid-column: 2 / -1; grid-row: 2; }
+  .pendiente { grid-column: 2 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .medidor span { transition: width .3s ease; }
+}
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="cabeza-izq">
+    <div class="marca">
+      <h1>Validador de negocios</h1>
+      <span class="sub" id="sub"></span>
+    </div>
+    <nav class="vistas" id="vistas" role="tablist" aria-label="Vistas" hidden>
+      <button type="button" role="tab" data-vista="oficina" aria-selected="false">Oficina</button>
+      <button type="button" role="tab" data-vista="proyectos" aria-selected="true">Proyectos</button>
+    </nav>
+  </div>
+  <button class="boton" id="tema" type="button" title="Cambiar tema">Tema: automático</button>
+</header>
+<div class="cuerpo" id="cuerpo">
+  <nav class="lista" id="lista" aria-label="Proyectos"></nav>
+  <main class="principal" id="principal"></main>
+</div>
+<section class="oficina" id="oficina" aria-label="La oficina" hidden></section>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<script id="datos" type="application/json">/*__DATOS__*/{}</script>
+<script>
+(() => {
+  'use strict';
+  /*__MARKDOWN__*/
+  let DATOS;
+  try { DATOS = JSON.parse(document.getElementById('datos').textContent); } catch { DATOS = {}; }
+  // Modo local: panel.html generado en tu carpeta, con los datos dentro.
+  // Modo nube: página publicada en Claude, que lee los proyectos de su base de datos.
+  const LOCAL = Array.isArray(DATOS.proyectos);
+  let PROYECTOS = LOCAL ? DATOS.proyectos : [];
+  let estadoNube = LOCAL ? 'local' : 'cargando';
+  // descargas: undefined mientras se pregunta a Claude; null si esta vista no puede guardar archivos.
+  const NUBE = { db: null, descargas: undefined };
+  const cacheDocs = new Map();
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // ---------- Utilidades ----------
+  function h(etiqueta, atributos, ...hijos) {
+    const el = document.createElement(etiqueta);
+    for (const [k, v] of Object.entries(atributos || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'texto') el.textContent = v;
+      else if (k === 'clase') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const hijo of hijos.flat()) if (hijo != null && hijo !== false) el.append(hijo.nodeType ? hijo : document.createTextNode(String(hijo)));
+    return el;
+  }
+  function s(etiqueta, atributos, ...hijos) {
+    const el = document.createElementNS(NS, etiqueta);
+    for (const [k, v] of Object.entries(atributos || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'texto') el.textContent = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v);
+    }
+    for (const hijo of hijos.flat()) if (hijo) el.append(hijo);
+    return el;
+  }
+  const formatos = new Map();
+  function formato(clave, opciones) {
+    if (!formatos.has(clave)) {
+      try { formatos.set(clave, new Intl.NumberFormat('es-ES', opciones)); }
+      catch { formatos.set(clave, new Intl.NumberFormat('es-ES')); }
+    }
+    return formatos.get(clave);
+  }
+  const limpio = (n, d) => (Math.abs(n) < 0.5 / Math.pow(10, d) ? 0 : n);
+  function numero(n, d = 0) {
+    if (n == null || !isFinite(n)) return '—';
+    return formato('n' + d, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(limpio(n, d));
+  }
+  function dinero(n, moneda = 'EUR', d = 0) {
+    if (n == null || !isFinite(n)) return '—';
+    return formato('d' + moneda + d, { style: 'currency', currency: moneda, minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' }).format(limpio(n, d));
+  }
+  function dineroCorto(n, moneda = 'EUR') {
+    if (n == null || !isFinite(n)) return '—';
+    if (Math.abs(n) < 10000) return dinero(n, moneda, 0);
+    return formato('c' + moneda, { style: 'currency', currency: moneda, notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  }
+  function numeroCorto(n) {
+    if (n == null || !isFinite(n)) return '—';
+    if (Math.abs(n) < 10000) return numero(n, 0);
+    return formato('cn', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  }
+  const pct = (x, d = 0) => (x == null || !isFinite(x) ? '—' : numero(x * 100, d) + ' %');
+  const nota = (x) => (x == null || !isFinite(x) ? '—' : numero(x, 1));
+
+  function marcas(min, max, cuantas = 4) {
+    if (!isFinite(min) || !isFinite(max)) return { ticks: [0, 1], min: 0, max: 1 };
+    if (min === max) { min -= 1; max += 1; }
+    const bruto = (max - min) / cuantas;
+    const potencia = Math.pow(10, Math.floor(Math.log10(bruto)));
+    const e = bruto / potencia;
+    const paso = (e >= 7.5 ? 10 : e >= 3.5 ? 5 : e >= 1.5 ? 2 : 1) * potencia;
+    const ini = Math.floor(min / paso) * paso;
+    const fin = Math.ceil(max / paso) * paso;
+    const ticks = [];
+    for (let v = ini; v <= fin + paso / 2; v += paso) ticks.push(Math.round(v / paso) * paso);
+    return { ticks, min: ini, max: fin };
+  }
+  function anchoTexto(texto, tam = 12) { return String(texto).length * tam * 0.56; }
+
+  // ---------- Estados (icono + texto, nunca solo color) ----------
+  const ESTADOS = {
+    bueno: { color: 'var(--bueno)', forma: 'circulo' },
+    aviso: { color: 'var(--aviso)', forma: 'triangulo' },
+    serio: { color: 'var(--serio)', forma: 'rombo' },
+    critico: { color: 'var(--critico)', forma: 'octogono' },
+    neutro: { color: 'var(--eje)', forma: 'circulo' },
+  };
+  function icono(estado, tam = 14) {
+    const e = ESTADOS[estado] || ESTADOS.neutro;
+    const svg = s('svg', { width: tam, height: tam, viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+    if (e.forma === 'circulo') svg.append(s('circle', { cx: 8, cy: 8, r: 7, fill: e.color }));
+    if (e.forma === 'triangulo') svg.append(s('path', { d: 'M8 1.2 15.2 14.2H.8Z', fill: e.color }));
+    if (e.forma === 'rombo') svg.append(s('path', { d: 'M8 .8 15.2 8 8 15.2.8 8Z', fill: e.color }));
+    if (e.forma === 'octogono') svg.append(s('path', { d: 'M5.1 1h5.8L15 5.1v5.8L10.9 15H5.1L1 10.9V5.1Z', fill: e.color }));
+    const tinta = estado === 'aviso' ? '#0b0b0b' : '#ffffff';
+    if (estado === 'bueno') svg.append(s('path', { d: 'm4.6 8.2 2.2 2.2 4.6-4.8', fill: 'none', stroke: tinta, 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    if (estado === 'aviso' || estado === 'serio') svg.append(s('path', { d: estado === 'aviso' ? 'M8 5.6v4M8 11.9v.1' : 'M8 4.6v4.2M8 11.2v.1', stroke: tinta, 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+    if (estado === 'critico') svg.append(s('path', { d: 'm5.6 5.6 4.8 4.8m0-4.8-4.8 4.8', stroke: tinta, 'stroke-width': 1.8, 'stroke-linecap': 'round' }));
+    return svg;
+  }
+  const SEMAFORO = { verde: ['bueno', 'Verde'], amarillo: ['aviso', 'Amarillo'], rojo: ['critico', 'Rojo'] };
+  const VEREDICTO = {
+    'ADELANTE': ['bueno', 'Adelante'],
+    'ADELANTE CON CAMBIOS': ['aviso', 'Adelante con cambios'],
+    'VALIDAR PRIMERO': ['serio', 'Validar primero'],
+    'NO': ['critico', 'No'],
+  };
+  function chip(estado, texto, grande) {
+    return h('span', { clase: 'chip' + (grande ? ' grande' : '') }, icono(estado, grande ? 16 : 14), h('span', { texto }));
+  }
+  function chipVeredicto(v, grande) {
+    const [estado, texto] = VEREDICTO[v] || ['neutro', v ? String(v).toLowerCase() : 'Sin veredicto'];
+    return chip(estado, texto, grande);
+  }
+  function situacion(p) {
+    const fases = p.fases || [];
+    const hechas = fases.filter((f) => f.hecha).length;
+    if (p.veredictoFinal) return { tipo: 'final', hechas, total: fases.length };
+    if (p.veredicto && p.cobertura >= 0.999) return { tipo: 'sugerido', hechas, total: fases.length };
+    return { tipo: 'curso', hechas, total: fases.length };
+  }
+  function chipSituacion(p, grande) {
+    const si = situacion(p);
+    if (si.tipo === 'curso') return chip('neutro', `En curso · ${si.hechas} de ${si.total} fases`, grande);
+    return chipVeredicto(p.veredicto, grande);
+  }
+  // Recorta un texto SVG con puntos suspensivos para que quepa (el SVG ya tiene que estar en la página).
+  function ajustar(el, max) {
+    const completo = el.textContent;
+    if (!el.getComputedTextLength || el.getComputedTextLength() <= max) return el;
+    let t = completo;
+    while (t.length > 1 && el.getComputedTextLength() > max) {
+      t = t.slice(0, -1);
+      el.textContent = t.trimEnd() + '…';
+    }
+    el.append(s('title', { texto: completo }));
+    return el;
+  }
+  function chipSemaforo(sem) {
+    const [estado, texto] = SEMAFORO[sem] || ['neutro', '—'];
+    return chip(estado, texto);
+  }
+  const colorSemaforo = (sem) => (ESTADOS[(SEMAFORO[sem] || ['neutro'])[0]] || ESTADOS.neutro).color;
+
+  // ---------- Tooltip ----------
+  const tooltip = document.getElementById('tooltip');
+  function mostrarTooltip(evento, contenido) {
+    tooltip.replaceChildren(...contenido);
+    tooltip.hidden = false;
+    let x, y;
+    if (evento && 'clientX' in evento && evento.clientX) { x = evento.clientX; y = evento.clientY; }
+    else {
+      const r = (evento && evento.target && evento.target.getBoundingClientRect) ? evento.target.getBoundingClientRect() : { left: 0, top: 0, width: 0 };
+      x = r.left + r.width / 2; y = r.top;
+    }
+    const ancho = tooltip.offsetWidth, alto = tooltip.offsetHeight;
+    let izq = x + 14, arriba = y + 14;
+    if (izq + ancho > window.innerWidth - 8) izq = x - ancho - 14;
+    if (arriba + alto > window.innerHeight - 8) arriba = y - alto - 14;
+    tooltip.style.left = Math.max(8, izq) + 'px';
+    tooltip.style.top = Math.max(8, arriba) + 'px';
+  }
+  function ocultarTooltip() { tooltip.hidden = true; }
+  const tTitulo = (t) => h('div', { clase: 't-titulo', texto: t });
+  function tFila(clave, valor, etiqueta) {
+    return h('div', { clase: 't-fila' }, clave, h('b', { texto: valor }), h('span', { clase: 'secundario', texto: etiqueta }));
+  }
+  const claveLinea = (color) => h('span', { clase: 'muestra-linea', style: `background:${color}` });
+  const claveCaja = (color) => h('span', { clase: 'muestra', style: `background:${color}` });
+  const clavePunto = (color) => h('span', { clase: 'muestra-punto', style: `background:${color}` });
+  function conTooltip(el, contenido) {
+    el.addEventListener('pointermove', (e) => mostrarTooltip(e, contenido()));
+    el.addEventListener('pointerleave', ocultarTooltip);
+    el.addEventListener('focus', (e) => mostrarTooltip(e, contenido()));
+    el.addEventListener('blur', ocultarTooltip);
+    return el;
+  }
+
+  // ---------- Estado de la vista ----------
+  let vista = { slug: null, doc: null };
+  function leerHash() {
+    const t = decodeURIComponent(location.hash.slice(1));
+    if (t === 'oficina' || t.startsWith('oficina/')) return { slug: null, doc: null };
+    return { slug: /^[a-z0-9-]+$/.test(t) ? t : null, doc: null };
+  }
+  function escribirHash() {
+    if (vistaApp === 'oficina') return;
+    try { history.replaceState(null, '', vista.slug ? '#' + vista.slug : location.pathname + location.search); } catch {}
+  }
+  const actual = () => PROYECTOS.find((p) => p.slug === vista.slug) || null;
+
+  // ---------- Tema ----------
+  const TEMAS = ['auto', 'light', 'dark'];
+  const NOMBRE_TEMA = { auto: 'automático', light: 'claro', dark: 'oscuro' };
+  function aplicarTema(t) {
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    document.getElementById('tema').textContent = 'Tema: ' + NOMBRE_TEMA[t];
+  }
+  let tema = 'auto';
+  try { tema = localStorage.getItem('panel-tema') || 'auto'; } catch {}
+  if (!TEMAS.includes(tema)) tema = 'auto';
+  if (LOCAL) aplicarTema(tema);
+  else document.getElementById('tema').hidden = true;
+  document.getElementById('tema').addEventListener('click', () => {
+    tema = TEMAS[(TEMAS.indexOf(tema) + 1) % TEMAS.length];
+    aplicarTema(tema);
+    try { localStorage.setItem('panel-tema', tema); } catch {}
+  });
+
+  // ---------- Lista de proyectos ----------
+  function pintarLista() {
+    const lista = document.getElementById('lista');
+    lista.replaceChildren(h('h2', { texto: 'Proyectos' }));
+    for (const [p, esRama] of ordenConRamas()) {
+      const tira = h('div', { clase: 'tira', 'aria-hidden': 'true' });
+      for (const f of p.fases || []) {
+        const color = !f.hecha ? null : f.id === 'idea' ? 'var(--eje)' : colorSemaforo(f.semaforo);
+        tira.append(h('span', { style: color ? `background:${color}` : null }));
+      }
+      const hechas = (p.fases || []).filter((f) => f.hecha).length;
+      const boton = h('button', {
+        clase: esRama ? 'proyecto rama' : 'proyecto', type: 'button', 'aria-current': p.slug === vista.slug ? 'true' : 'false',
+        'aria-label': `${p.nombre}.${p.origen ? ` Mejora de ${p.origen.nombre}.` : ''} Nota ${nota(p.nota)}. ${hechas} de ${(p.fases || []).length} fases.`,
+        onclick: () => irAProyecto(p.slug),
+      },
+        h('span', { clase: 'nombre', texto: p.nombre }),
+        h('span', { clase: 'nota-lista num', texto: nota(p.nota) }),
+        h('span', null, chipSituacion(p)),
+        p.origen ? h('span', { clase: 'rama-lista', texto: `↳ Mejora de ${p.origen.nombre}` }) : null,
+        tira,
+      );
+      lista.append(boton);
+    }
+  }
+
+  // Las copias hechas para mejorar un proyecto van debajo de su original (si sigue en la lista).
+  function raizDe(p, porSlug) {
+    const r = p.origen?.raiz?.slug || p.origen?.slug;
+    return r && r !== p.slug && porSlug.has(r) ? r : null;
+  }
+  function ordenConRamas() {
+    const porSlug = new Map(PROYECTOS.map((p) => [p.slug, p]));
+    const ramas = new Map();
+    for (const p of PROYECTOS) {
+      const r = raizDe(p, porSlug);
+      if (r) ramas.set(r, [...(ramas.get(r) || []), p]);
+    }
+    const orden = [];
+    for (const p of PROYECTOS) {
+      if (raizDe(p, porSlug)) continue;
+      orden.push([p, false]);
+      for (const q of ramas.get(p.slug) || []) orden.push([q, true]);
+    }
+    return orden;
+  }
+  // Las mejoras que salen de un proyecto (directamente o de sus copias).
+  function ramasDe(p) {
+    return PROYECTOS.filter((q) => q.slug !== p.slug && (q.origen?.slug === p.slug || q.origen?.raiz?.slug === p.slug));
+  }
+  function irAProyecto(slug) {
+    vista = { slug, doc: null };
+    escribirHash();
+    pintarTodo();
+    window.scrollTo({ top: 0 });
+  }
+
+  // ---------- Proyecto ----------
+  let graficos = [];
+  function registrar(contenedor, dibujar) {
+    graficos.push({ contenedor, dibujar, ancho: 0 });
+  }
+  function dibujarGraficos(forzar) {
+    for (const g of graficos) {
+      const ancho = g.contenedor.clientWidth;
+      if (!ancho || (!forzar && ancho === g.ancho)) continue;
+      g.ancho = ancho;
+      g.contenedor.replaceChildren();
+      try { g.dibujar(g.contenedor, ancho); }
+      catch (e) { g.contenedor.replaceChildren(h('p', { clase: 'vacio', texto: 'No se pudo dibujar este gráfico.' })); console.error(e); }
+    }
+  }
+
+  function tarjeta(titulo, subtitulo, clase, ...contenido) {
+    const cab = h('header', null, h('div', null, h('h3', { texto: titulo }), subtitulo ? h('p', { clase: 'subtitulo', texto: subtitulo }) : null));
+    return h('section', { clase: 'tarjeta ' + (clase || '') }, cab, ...contenido);
+  }
+  function conVistaTabla(tarjetaEl, crearTabla) {
+    const zona = h('div', { clase: 'vista-tabla', hidden: true });
+    const boton = h('button', { clase: 'boton', type: 'button', 'aria-expanded': 'false', texto: 'Ver tabla' });
+    boton.addEventListener('click', () => {
+      const abrir = zona.hidden;
+      zona.hidden = !abrir;
+      boton.textContent = abrir ? 'Ocultar tabla' : 'Ver tabla';
+      boton.setAttribute('aria-expanded', String(abrir));
+      if (abrir && !zona.childElementCount) zona.append(crearTabla());
+    });
+    tarjetaEl.querySelector('header').append(boton);
+    tarjetaEl.append(zona);
+    return tarjetaEl;
+  }
+  function tabla(cabecera, filas, numericas = []) {
+    return h('table', null,
+      h('thead', null, h('tr', null, cabecera.map((c, i) => h('th', { clase: numericas.includes(i) ? 'd' : null, texto: c })))),
+      h('tbody', null, filas.map((f) => h('tr', null, f.map((c, i) => h('td', { clase: numericas.includes(i) ? 'd' : null, texto: c }))))),
+    );
+  }
+
+  function pintarProyecto() {
+    const principal = document.getElementById('principal');
+    graficos = [];
+    const p = actual();
+    if (!p) {
+      principal.replaceChildren(bienvenida());
+      return;
+    }
+    if (p.error) {
+      principal.replaceChildren(tarjeta(p.nombre, 'No se pudo leer este proyecto: ' + p.error, 'c12'));
+      return;
+    }
+    const piezas = [cabecera(p)];
+    // Lo primero, los números del negocio; después, lo demás.
+    if (p.numeros && p.numeros.escenarios && p.numeros.escenarios.base) piezas.push(tarjetaNumeros(p));
+    const antiguo = avisoAntiguedad(p);
+    if (antiguo) piezas.push(antiguo);
+    if (p.finanzas || p.clientes) piezas.push(kpis(p));
+    if (p.bloqueantes && p.bloqueantes.length) piezas.push(tarjetaBloqueantes(p));
+    if (p.siguiente) piezas.push(tarjetaSiguiente(p));
+    if (p.veredictoFinal || (p.versiones && p.versiones.length > 1)) piezas.push(tarjetaRevalidar(p));
+    if (p.veredictoFinal || p.mejora) piezas.push(tarjetaMejorar(p));
+    // Solo se muestran las tarjetas que tienen datos; se colocan de dos en dos.
+    const celdas = [tarjetaFases(p)];
+    if (p.finanzas) celdas.push(tarjetaCaja(p));
+    if (p.mercado) celdas.push(tarjetaMercado(p));
+    if (p.finanzas && p.finanzas.fundamentos) celdas.push(tarjetaFundamentos(p));
+    if (p.clientes) celdas.push(tarjetaClientes(p));
+    if (p.clientes && p.clientes.precio && p.clientes.precio.pmc != null && p.clientes.precio.pme != null) celdas.push(tarjetaPrecio(p));
+    if (p.consejo) celdas.push(tarjetaConsejo(p));
+    if (p.precio) celdas.push(tarjetaMargenes(p));
+    for (let i = 0; i < celdas.length; i += 2) {
+      const par = celdas.slice(i, i + 2);
+      const fila = i / 2;
+      const clases = par.length === 1 ? ['c12'] : fila === 0 ? ['c5', 'c7'] : fila % 2 === 1 ? ['c7', 'c5'] : ['c6', 'c6'];
+      piezas.push(h('div', { clase: 'rejilla' }, par.map((t, j) => h('div', { clase: clases[j] }, t))));
+    }
+    piezas.push(tarjetaDocumentos(p));
+    piezas.push(h('p', { clase: 'pie-panel', texto: LOCAL
+      ? `Panel generado el ${DATOS.generado || '—'}. Se actualiza solo al terminar cada fase; si no, ejecuta /panel en Claude Code. Los datos de clientes son simulados.`
+      : `Se actualiza cuando Claude guarda una validación${estadoNube === 'cache' || estadoNube === 'lento' ? ' (ahora mismo puede no estar al día: recarga en un momento)' : ''}. Los datos de clientes son simulados.` }));
+    principal.replaceChildren(...piezas);
+    pintarAcciones();
+    // La tabla de versiones empieza mostrando la última (la de ahora) si no cabe entera.
+    for (const x of principal.querySelectorAll('.tabla-versiones')) x.scrollLeft = x.scrollWidth;
+    requestAnimationFrame(() => dibujarGraficos(true));
+  }
+
+  function bienvenida() {
+    if (!LOCAL) {
+      const textos = {
+        cargando: ['Cargando tus proyectos…', 'Un momento.'],
+        'sin-acceso': ['Abre este panel desde Claude', 'Tus proyectos solo se ven dentro de Claude (claude.ai o la app), con tu cuenta.'],
+        error: ['No se pueden cargar los proyectos', 'Recarga la página en un momento. Si sigue igual, díselo a Claude en el chat.'],
+        lento: ['Está tardando en cargar', 'Recarga la página en un momento. Si sigue igual, díselo a Claude en el chat.'],
+      };
+      if (textos[estadoNube]) return h('section', { clase: 'tarjeta bienvenida' }, h('h2', { texto: textos[estadoNube][0] }), h('p', { clase: 'secundario', texto: textos[estadoNube][1] }));
+      return h('section', { clase: 'tarjeta bienvenida' },
+        h('h2', { texto: 'Aún no hay proyectos' }),
+        h('p', { clase: 'secundario', texto: 'Cuando valides tu primera idea aparecerá aquí, con su nota, sus cifras y todos sus informes.' }),
+        h('ol', null,
+          h('li', null, 'Entra en la Oficina y escribe tu idea (o pídeselo a Claude en el chat: «Valida esta idea: …»).'),
+          h('li', null, 'Responde a las preguntas de recepción, o deja que la oficina decida.'),
+          h('li', null, 'Mira cómo la trabajan los departamentos. Al terminar, el proyecto aparece aquí.'),
+        ),
+        h('p', null, h('button', { clase: 'boton', type: 'button', texto: 'Ir a la oficina', onclick: () => mostrarApp('oficina') })),
+      );
+    }
+    return h('section', { clase: 'tarjeta bienvenida' },
+      h('h2', { texto: 'Aún no hay proyectos' }),
+      h('p', { clase: 'secundario', texto: 'Cuando valides tu primera idea aparecerá aquí, con su nota, sus cifras y todos sus informes.' }),
+      h('ol', null,
+        h('li', null, 'Abre esta carpeta con Claude Code (en Visual Studio Code o en la Terminal).'),
+        h('li', null, 'Escribe ', h('code', { texto: '/validar' }), ' seguido de tu idea, por ejemplo ', h('code', { texto: '/validar ejemplos/croqueteria-lavapies.md rapido' }), '.'),
+        h('li', null, 'Vuelve a abrir este archivo (panel.html) o recarga la página.'),
+      ),
+    );
+  }
+
+  function cabecera(p) {
+    const si = situacion(p);
+    const provisional = si.tipo !== 'final';
+    const TIPO = { fisico: 'Negocio físico', online: 'Negocio online', mixto: 'Negocio físico y online' };
+    const meta = h('div', { clase: 'meta' },
+      p.tipo ? h('span', { texto: `${TIPO[p.tipo]}${p.modelo === 'suscripcion' ? ' · con suscripción' : ''}` }) : null,
+      h('span', { texto: `${si.hechas} de ${si.total} fases hechas` }),
+      p.actualizado ? h('span', { texto: `Actualizado el ${p.actualizado}` }) : null,
+      si.tipo === 'sugerido' ? h('span', { texto: 'Veredicto sugerido por las reglas (falta /veredicto)' }) : null,
+    );
+    const existe = (slug) => PROYECTOS.some((q) => q.slug === slug);
+    const enlaceA = (q, texto) => (existe(q.slug) ? h('button', { clase: 'enlace-boton', type: 'button', texto, onclick: () => irAProyecto(q.slug) }) : h('span', { texto }));
+    const ramas = ramasDe(p);
+    const familia = p.origen || ramas.length
+      ? h('div', { clase: 'familia' },
+          p.origen ? h('span', null, 'Mejora de ', enlaceA(p.origen, `«${p.origen.nombre}»`), (() => {
+            const detalle = [p.origen.version ? `versión ${p.origen.version}` : null, p.origen.nota != null ? `${nota(p.origen.nota)}/5` : null].filter(Boolean).join(', ');
+            return `${detalle ? ` (${detalle})` : ''}. El original sigue igual.`;
+          })()) : null,
+          ramas.length ? h('span', null, ramas.length === 1 ? 'Mejora probada: ' : 'Mejoras probadas: ', ...ramas.flatMap((q, i) => [i ? ' · ' : null, enlaceA(q, `«${q.nombre}» ${nota(q.nota)}/5`)]).filter(Boolean)) : null,
+        )
+      : null;
+    return h('section', { clase: 'cabecera' },
+      h('div', null,
+        h('h2', { texto: p.nombre }),
+        h('div', { style: 'margin-top:8px' }, chipSituacion(p, true)),
+        p.resumen ? h('p', { clase: 'resumen', texto: p.resumen }) : null,
+        meta,
+        familia,
+        h('div', { clase: 'acciones', id: 'acciones-proyecto' }),
+      ),
+      h('div', { clase: 'heroe', 'aria-label': `Nota global ${nota(p.nota)} sobre 5` },
+        h('div', { clase: 'cifra' }, nota(p.nota), h('small', { texto: ' /5' })),
+        h('div', { clase: 'pie', texto: provisional ? 'Nota global (provisional)' : 'Nota global' }),
+      ),
+    );
+  }
+
+  // La competencia, los precios y los alquileres cambian: a los 6 meses de la última actualización, se avisa.
+  const MESES_REVISAR = 6;
+  function mesesDesdeFecha(f) {
+    const m = String(f || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return null;
+    const d = new Date();
+    return (d.getFullYear() - Number(m[1])) * 12 + (d.getMonth() + 1 - Number(m[2])) - (d.getDate() < Number(m[3]) ? 1 : 0);
+  }
+  function avisoAntiguedad(p) {
+    const meses = mesesDesdeFecha(p.actualizado);
+    if (meses == null || meses < MESES_REVISAR) return null;
+    const como = LOCAL ? `Vuelve a validarla con /validar ${p.slug}.` : `Vuelve a validarla en la Oficina, o dile a Claude en el chat: «verifica en la web el proyecto ${p.nombre}».`;
+    return h('section', { clase: 'tarjeta aviso-antiguo', role: 'note' }, icono('aviso'),
+      h('p', { style: 'margin:0' }, h('b', { texto: `Datos de hace ${meses} meses.` }), ` La competencia, los precios, los alquileres y las comisiones pueden haber cambiado desde entonces. ${como}`));
+  }
+
+  // Lo primero de un proyecto: cuánto vendería, entraría, costaría y quedaría, al mes y por años, con el
+  // desglose de los gastos y los tres escenarios. Son las cuentas de la oficina, no cifras nuevas. Lo usan la
+  // tarjeta del panel y la descarga de la validación.
+  function numerosDe(p) {
+    const x = p.numeros;
+    const m = x.moneda;
+    const sus = x.tipo === 'suscripcion';
+    const base = x.escenarios.base;
+    const t12 = base.mes12;
+    const a1 = base.anio1;
+    const d0 = (v) => dinero(v, m);
+    const d2 = (v) => dinero(v, m, 2);
+    const resta = (v) => dinero(v ? -v : 0, m);
+    const cant = (v) => (v == null || !isFinite(v) ? '—' : Math.abs(v) >= 10 || Math.abs(v - Math.round(v)) < 0.05 ? numero(v, 0) : numero(v, 1));
+    const tramos = [base.mes12, base.anio1, base.anio2].filter(Boolean);
+    const hayClientes = a1.clientes != null;
+    const haySueldo = tramos.some((t) => Math.abs(t.sueldo) > 0.5);
+    const hayCuota = tramos.some((t) => t.cuota > 0.5);
+    const queda = (v) => (v >= 0 ? `te quedan ${d0(v)}` : `pierdes ${d0(-v)}`);
+    const unidad = sus ? 'cuotas cobradas' : x.unidad;
+    const frase = `Cuando ya está en marcha (mes ${base.mes}): ${hayClientes ? `${cant(t12.clientes)} ${t12.clientes === 1 ? 'cliente nuevo' : 'clientes nuevos'} y ` : ''}${cant(t12.ventas)} ${unidad} al mes; entran ${d0(t12.ingresos)} y ${queda(haySueldo ? t12.antesSueldo : t12.resultado)}${haySueldo ? ' antes de tu sueldo' : ''}. En el primer año ${a1.resultado >= 0 ? 'ganas' : 'pierdes'} ${d0(Math.abs(a1.resultado))}${haySueldo ? ', ya pagado tu sueldo' : ''}.`;
+    // 1. Cuánto ganarías: el mes 12 y los años
+    const columnas = [[`Al mes (mes ${base.mes})`, base.mes12], ['Año 1', base.anio1], ...(base.anio2 ? [['Año 2', base.anio2]] : [])];
+    const lineas = [
+      hayClientes ? ['Clientes nuevos', (t) => cant(t.clientes)] : null,
+      [sus ? 'Cuotas cobradas' : `Ventas (${x.unidad})`, (t) => cant(t.ventas)],
+      ['Ingresos (sin IVA)', (t) => d0(t.ingresos)],
+      ['Coste de lo vendido', (t) => resta(t.costeVariable), 'resta'],
+      [haySueldo ? 'Gastos fijos (sin tu sueldo)' : 'Gastos fijos', (t) => resta(t.fijos), 'resta'],
+      ['Marketing', (t) => resta(t.marketing), 'resta'],
+      haySueldo ? ['Te queda antes de tu sueldo', (t) => d0(t.antesSueldo), 'total'] : null,
+      haySueldo ? ['Tu sueldo', (t) => resta(t.sueldo), 'resta'] : null,
+      [haySueldo ? 'Resultado, ya pagado tu sueldo' : 'Lo que te queda', (t) => d0(t.resultado), 'total'],
+      hayCuota ? ['Cuota del préstamo (sale de la caja)', (t) => resta(t.cuota), 'nota-fila'] : null,
+    ].filter(Boolean);
+    const principal = { cabecera: columnas.map((c) => c[0]), filas: lineas.map(([nombre, f, clase]) => ({ nombre, valores: columnas.map((c) => f(c[1])), clase })) };
+    // 2. Los gastos, desglosados como los usan las cuentas
+    const g = x.gastos;
+    const notas = [];
+    let gastos = null;
+    if (g) {
+      gastos = [];
+      const seccion = (t) => gastos.push({ seccion: t });
+      const linea = (nombre, valor, clase) => gastos.push({ nombre, valores: [valor], clase });
+      if (g.inversion.length || g.lanzamiento) {
+        seccion('Para empezar (una vez)');
+        for (const i of g.inversion) linea(i.concepto, d0(i.importe));
+        if (g.lanzamiento) linea('Marketing de lanzamiento', d0(g.lanzamiento));
+        linea('Total', d0(g.inversion.reduce((t, i) => t + i.importe, 0) + g.lanzamiento), 'total');
+      }
+      const enMes = g.fijos.filter((f) => base.mes >= f.desde && (f.hasta == null || base.mes <= f.hasta));
+      const otros = g.fijos.filter((f) => !enMes.includes(f));
+      seccion(`Cada mes (en el mes ${base.mes})`);
+      for (const f of enMes) linea(f.fundador && !/sueldo/i.test(f.concepto) ? `${f.concepto} (tu sueldo)` : f.concepto, d0(f.importe));
+      linea(g.marketingVaria ? 'Marketing (cambia según el mes)' : 'Marketing', d0(t12.marketing));
+      linea('Total', d0(enMes.reduce((t, f) => t + f.importe, 0) + t12.marketing), 'total');
+      if (otros.length) notas.push(`Otros gastos fijos que no caen en el mes ${base.mes}: ${otros.map((f) => `${f.concepto} (${d0(f.importe)} al mes, ${f.hasta ? `meses ${f.desde} a ${f.hasta}` : `desde el mes ${f.desde}`})`).join('; ')}.`);
+      const v = x.porVenta;
+      if (v.precio != null) {
+        seccion(sus ? 'Por cada cuota' : 'Por cada venta');
+        linea('Precio (sin IVA)', d2(v.precio));
+        if (v.producto) linea('Coste del producto', d2(-v.producto), 'resta');
+        if (v.comision) linea('Comisiones', d2(-v.comision), 'resta');
+        linea('Te deja', d2(v.margen), 'total');
+      }
+      for (const pr of g.prestamos) notas.push(`Préstamo: ${pr.nombre}, ${d0(pr.importe)}.`);
+      if (g.desfasado) notas.push('Ojo: los gastos que tiene ahora el proyecto no son los que usaron las cuentas (se cambiaron después). Revalida Finanzas para ponerlas al día.');
+    }
+    // 3. Según cómo vaya el mercado (los percentiles 10, 50 y 90 de la simulación)
+    let escenarios = null;
+    const esc = ['pesimista', 'base', 'optimista'].filter((k) => x.escenarios[k]);
+    if (esc.length === 3) {
+      const NOMBRE = { pesimista: 'Si va mal', base: 'Lo esperado', optimista: 'Si va bien' };
+      const E = esc.map((k) => x.escenarios[k]);
+      escenarios = {
+        cabecera: esc.map((k) => NOMBRE[k]),
+        filas: [
+          hayClientes ? { nombre: 'Clientes nuevos', valores: E.map((e) => cant(e.anio1.clientes)) } : null,
+          { nombre: sus ? 'Cuotas cobradas' : `Ventas (${x.unidad})`, valores: E.map((e) => cant(e.anio1.ventas)) },
+          { nombre: 'Ingresos (sin IVA)', valores: E.map((e) => d0(e.anio1.ingresos)) },
+          { nombre: haySueldo ? 'Resultado, ya pagado tu sueldo' : 'Lo que te queda', valores: E.map((e) => d0(e.anio1.resultado)), clase: 'total' },
+          { nombre: 'Primer mes con beneficio', valores: E.map((e) => (e.mesPositivo == null ? 'no llega' : `mes ${e.mesPositivo}`)) },
+          { nombre: 'Te faltan (con colchón)', valores: E.map((e) => d0(e.faltan)) },
+        ].filter(Boolean),
+      };
+    }
+    if (x.compran12 && hayClientes && x.compran12[1] >= 1 && a1.clientes < 1) notas.unshift(`Con tan pocas ventas, en un mes normal no llega ningún cliente nuevo, y las cuentas cuentan el mes normal de la simulación. Aun así, en los 12 primeros meses abierto te compran ${cant(x.compran12[1])} (de ${cant(x.compran12[0])} a ${cant(x.compran12[2])}) [SIMULADO].`);
+    const pie = `Son las cuentas de la oficina en el escenario base: ${x.simulado ? `las ventas salen del mercado simulado (${numero(x.personas)} personas, ${numero(x.vueltas)} veces)` : 'las ventas están estimadas a mano, no salen del mercado simulado'} y cada gasto sale de las fases, con su fuente [SIMULADO].${x.mesesPreparacion ? ` El año 1 empieza con ${x.mesesPreparacion} ${x.mesesPreparacion === 1 ? 'mes' : 'meses'} de preparación, sin abrir.` : ''}`;
+    return { frase, principal, gastos, escenarios, notas, pie };
+  }
+
+  function tarjetaNumeros(p) {
+    const n = numerosDe(p);
+    const cabeza = (cols) => h('thead', null, h('tr', null, h('th', { scope: 'col' }), cols.map((c) => h('th', { scope: 'col', clase: 'd', texto: c }))));
+    const filas = (xs) => h('tbody', null, xs.map((f) => (f.seccion
+      ? h('tr', { clase: 'seccion' }, h('th', { scope: 'rowgroup', colspan: '2', texto: f.seccion }))
+      : h('tr', { clase: f.clase || null }, h('th', { scope: 'row', texto: f.nombre }), f.valores.map((v) => h('td', { clase: 'd', texto: v }))))));
+    const bloques = [];
+    if (n.gastos) bloques.push(h('div', null, h('h4', { texto: 'Los gastos' }), h('div', { clase: 'tabla-numeros' }, h('table', null, filas(n.gastos)))));
+    if (n.escenarios) bloques.push(h('div', null, h('h4', { texto: 'Según cómo vaya el mercado (año 1)' }), h('div', { clase: 'tabla-numeros' }, h('table', null, cabeza(n.escenarios.cabecera), filas(n.escenarios.filas)))));
+    return tarjeta('Los números del negocio', 'Cuánto venderías, cuánto entra, lo que cuesta y lo que te queda', 'c12 numeros',
+      h('p', { clase: 'frase', texto: n.frase }),
+      h('div', { clase: 'tabla-numeros num-principal' }, h('table', null, cabeza(n.principal.cabecera), filas(n.principal.filas))),
+      bloques.length ? h('div', { clase: 'bloques' }, bloques) : null,
+      n.notas.map((t) => h('p', { clase: 'pie-numeros', texto: t })),
+      h('p', { clase: 'pie-numeros', texto: n.pie }),
+    );
+  }
+
+  // Lo mismo en Markdown, para la descarga de la validación.
+  function numerosMd(p) {
+    if (!p.numeros || !p.numeros.escenarios || !p.numeros.escenarios.base) return [];
+    const n = numerosDe(p);
+    const celda = (t) => unaLinea(String(t)).replace(/\|/g, '\\|');
+    const tablaMd = (cabecera, xs) => [
+      `| | ${cabecera.map(celda).join(' | ')} |`,
+      `|---|${cabecera.map(() => '---:').join('|')}|`,
+      ...xs.map((f) => (f.seccion ? `| **${celda(f.seccion)}** |${cabecera.map(() => ' ').join('|')}|` : `| ${f.clase === 'total' ? `**${celda(f.nombre)}**` : celda(f.nombre)} | ${f.valores.map((v) => (f.clase === 'total' ? `**${celda(v)}**` : celda(v))).join(' | ')} |`)),
+    ];
+    const L = ['', '## Los números del negocio', '', n.frase, '', ...tablaMd(n.principal.cabecera, n.principal.filas)];
+    if (n.gastos) L.push('', '### Los gastos', '', ...tablaMd(['Importe'], n.gastos));
+    if (n.escenarios) L.push('', '### Según cómo vaya el mercado (año 1)', '', ...tablaMd(n.escenarios.cabecera, n.escenarios.filas));
+    for (const t of [...n.notas, n.pie]) L.push('', `*${unaLinea(t)}*`);
+    return L;
+  }
+
+  function kpis(p) {
+    const f = p.finanzas, c = p.clientes;
+    const b = f && f.escenarios.base ? f.escenarios.base.metricas : null;
+    const m = f ? f.moneda : 'EUR';
+    const tiles = [];
+    const tile = (etiqueta, valor, nota) => tiles.push(h('div', { clase: 'kpi' }, h('div', { clase: 'etiqueta', texto: etiqueta }), h('div', { clase: 'valor', texto: valor }), nota ? h('div', { clase: 'nota-kpi', texto: nota }) : null));
+    if (b) {
+      tile('Inversión inicial', dinero(b.inversion, m), f.capital != null ? `Tienes ${dinero(f.capital, m)}` : null);
+      tile('Te faltan', dinero(b.faltanConColchon, m), `Con colchón de ${numero(f.colchonMeses)} meses · sin él, ${dinero(b.faltan, m)}`);
+      if (f.tipo === 'suscripcion') tile('Punto de equilibrio', b.equilibrioMes == null ? 'Imposible' : `${numero(b.equilibrioMes)} ${f.unidad}`, 'Activos pagando cada mes');
+      else tile('Punto de equilibrio', b.equilibrioDia == null ? 'Imposible' : `${numero(b.equilibrioDia, 1)} al día`, b.equilibrioMes == null ? 'El margen por unidad no es positivo' : `${numero(b.equilibrioMes)} ${f.unidad} al mes`);
+      tile('Primer mes con beneficio', b.mesPositivo == null ? 'No llega' : `Mes ${b.mesPositivo}`, b.mesRecuperas == null ? 'No recuperas lo invertido en el plazo' : `Recuperas lo invertido en el mes ${b.mesRecuperas}`);
+    } else {
+      tile('Cuentas', 'Pendientes', p.fases.find((x) => x.id === 'finanzas' && x.hecha) ? 'Falta finanzas-resultados.json' : 'Se calculan en /finanzas');
+    }
+    if (f && f.probabilidad) tile('Sale bien en', pct(f.probabilidad.con_mes_positivo), `de las simulaciones del mercado (algún mes con beneficio en ${numero(f.abierto.length)} meses)`);
+    if (c) {
+      tile('Compra realista', pct(c.estimada), `Dicen que sí: ${pct(c.declarada)} · simulado`);
+      tile('Repetirían cada mes', pct(c.repetirian), 'De los que comprarían · simulado');
+    }
+    return h('section', { clase: 'kpis', 'aria-label': 'Cifras clave' }, tiles);
+  }
+
+  function tarjetaBloqueantes(p) {
+    const nombres = Object.fromEntries(p.fases.map((f) => [f.id, f.nombre]));
+    const t = tarjeta(`Bloqueantes (${p.bloqueantes.length})`, p.veredictoFinal ? 'Lo que el veredicto deja sin resolver' : 'Lo que impide abrir tal como está planteado', 'c12 bloqueantes');
+    t.append(h('ul', null, p.bloqueantes.map((b) => h('li', null, icono('critico'), h('span', { texto: b.texto }), b.fase && b.fase !== 'veredicto' ? h('span', { clase: 'etiqueta-fase', texto: nombres[b.fase] || b.fase }) : h('span')))));
+    return t;
+  }
+
+  function tarjetaSiguiente(p) {
+    if (!LOCAL) {
+      return h('section', { clase: 'tarjeta siguiente' },
+        h('span', { texto: 'Siguiente fase:' }), h('b', { texto: p.siguiente.nombre }),
+        h('span', { clase: 'secundario', texto: `Para seguir, dile a Claude en el chat: «sigue con ${p.nombre}».` }),
+      );
+    }
+    const comando = `/${p.siguiente.skill} ${p.slug}`;
+    return h('section', { clase: 'tarjeta siguiente' },
+      h('span', { texto: 'Siguiente fase:' }), h('b', { texto: p.siguiente.nombre }),
+      h('code', { texto: comando }),
+      h('span', { clase: 'secundario', texto: 'o ' }), h('code', { texto: `/validar ${p.slug}` }), h('span', { clase: 'secundario', texto: 'para hacer todas las que faltan' }),
+    );
+  }
+
+  function tarjetaFases(p) {
+    const lista = h('div', { clase: 'fases' });
+    for (const f of p.fases) {
+      const abrir = () => abrirDocumento(f.id);
+      const nombre = h('button', { clase: 'fase-nombre', type: 'button', disabled: !f.hecha, onclick: f.hecha ? abrir : null, texto: f.nombre });
+      if (f.hecha && f.resumen) conTooltip(nombre, () => [tTitulo(f.nombre), h('div', { texto: f.resumen })]);
+      const fila = h('div', { clase: 'fase' }, h('span', { clase: 'n num', texto: f.numero }), nombre);
+      if (!f.hecha) fila.append(LOCAL ? h('span', { clase: 'pendiente' }, 'Pendiente · ', h('code', { texto: `/${f.skill}` })) : h('span', { clase: 'pendiente', texto: 'Pendiente' }));
+      else if (f.id === 'idea') fila.append(h('span', { clase: 'pendiente', texto: 'Hecha · sin nota' }));
+      else {
+        const ancho = Math.max(0, Math.min(1, (f.nota || 0) / 5)) * 100;
+        fila.append(
+          h('div', { clase: 'medidor', role: 'img', 'aria-label': `${nota(f.nota)} sobre 5` }, h('span', { style: `width:${ancho}%;background:${colorSemaforo(f.semaforo)}` })),
+          h('span', { clase: 'valor num', texto: nota(f.nota) }),
+          chipSemaforo(f.semaforo),
+        );
+      }
+      lista.append(fila);
+    }
+    const pesos = p.fases.filter((f) => f.peso).map((f) => `${f.nombre} ${numero(f.peso * 100)} %`).join(' · ');
+    const t = tarjeta('Nota por fase', 'De 0 a 5. Pasa el ratón por el nombre para ver el resumen; haz clic para leer el informe.', '', lista);
+    t.append(h('p', { clase: 'subtitulo', style: 'margin-top:10px', texto: `Peso en la nota global: ${pesos}.` }));
+    return t;
+  }
+
+  // ---------- Caja mes a mes ----------
+  function tarjetaCaja(p) {
+    const f = p.finanzas;
+    if (!f) return tarjeta('Caja mes a mes', 'Aparece cuando estén hechas las cuentas (/finanzas).', '', h('p', { clase: 'vacio', texto: 'Sin datos todavía.' }));
+    const tieneBanda = f.escenarios.pesimista && f.escenarios.optimista;
+    const leyenda = h('ul', { clase: 'leyenda' },
+      h('li', null, claveLinea('var(--acento)'), 'Escenario base'),
+      tieneBanda ? h('li', null, claveCaja('var(--banda)'), 'Entre el pesimista y el optimista') : null,
+    );
+    const cont = h('div', { clase: 'grafico' });
+    const b = f.escenarios.base.metricas;
+    const t = tarjeta('Caja mes a mes', `Dinero en la cuenta, después de tu capital${b.faltan > 0 ? '. Por debajo de cero es lo que te falta' : ''}.`, '', leyenda, cont);
+    registrar(cont, (c, W) => dibujarCaja(c, W, f));
+    return conVistaTabla(t, () => {
+      const nombres = Object.keys(f.escenarios);
+      return tabla(['Mes', ...nombres.map((n) => `Caja (${n})`), 'Resultado del mes (base)'],
+        f.abierto.map((ab, i) => [`${i + 1}${ab ? '' : ' (prep.)'}`, ...nombres.map((n) => dinero(f.escenarios[n].caja[i], f.moneda)), dinero(f.escenarios.base.resultado[i], f.moneda)]),
+        nombres.map((_, i) => i + 1).concat([nombres.length + 1]));
+    });
+  }
+
+  function dibujarCaja(c, W, f) {
+    const meses = f.abierto.length;
+    const base = f.escenarios.base;
+    const serie = (e) => [num(e.metricas.cajaInicial, e.caja[0] || 0), ...e.caja];
+    const S = {};
+    for (const [nombre, e] of Object.entries(f.escenarios)) S[nombre] = serie(e);
+    const todos = Object.values(S).flat().concat([0]);
+    const { ticks, min, max } = marcas(Math.min(...todos), Math.max(...todos), 4);
+    const M = { izq: 64, der: 12, arr: 26, aba: 30 };
+    const H = 270;
+    const x = (i) => M.izq + (i / meses) * (W - M.izq - M.der);
+    const y = (v) => M.arr + (1 - (v - min) / (max - min)) * (H - M.arr - M.aba);
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', tabindex: 0,
+      'aria-label': `Caja mes a mes. Mínimo ${dinero(base.metricas.minCaja, f.moneda)} en el mes ${base.metricas.mesMinCaja}. Al final, ${dinero(S.base[meses], f.moneda)}.` });
+    // Meses de preparación
+    const prep = f.abierto.filter((a) => !a).length;
+    if (prep > 0) {
+      svg.append(s('rect', { x: x(0), y: M.arr, width: x(prep) - x(0), height: H - M.arr - M.aba, fill: 'var(--pagina)' }));
+      svg.append(s('text', { x: x(0) + 6, y: M.arr + 14, 'font-size': 11, fill: 'var(--tinta-2)', texto: 'Preparación' }));
+    }
+    // Rejilla y eje Y
+    for (const v of ticks) {
+      svg.append(s('line', { x1: M.izq, x2: W - M.der, y1: y(v), y2: y(v), stroke: v === 0 ? 'var(--eje)' : 'var(--rejilla)', 'stroke-width': 1 }));
+      svg.append(s('text', { x: M.izq - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--tinta-2)', class: 'num', texto: dineroCorto(v, f.moneda) }));
+    }
+    // Eje X
+    const pasos = [1, 2, 3, 6, 12];
+    const paso = pasos.find((p) => (W - M.izq - M.der) / (meses / p) >= 36) || 12;
+    for (let i = 0; i <= meses; i += paso) {
+      svg.append(s('text', { x: x(i), y: H - M.aba + 18, 'text-anchor': i === 0 ? 'start' : 'middle', 'font-size': 11, fill: 'var(--tinta-2)', class: 'num', texto: i === 0 ? 'Hoy' : String(i) }));
+    }
+    svg.append(s('text', { x: W - M.der, y: H - 2, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--tinta-2)', texto: 'meses' }));
+    // Banda pesimista-optimista
+    if (S.pesimista && S.optimista) {
+      const arriba = S.optimista.map((v, i) => `${x(i)},${y(Math.max(v, S.pesimista[i]))}`);
+      const abajo = S.pesimista.map((v, i) => `${x(i)},${y(Math.min(v, S.optimista[i]))}`).reverse();
+      svg.append(s('polygon', { points: arriba.concat(abajo).join(' '), fill: 'var(--banda)' }));
+    }
+    // Línea base
+    svg.append(s('path', { d: S.base.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(''), fill: 'none', stroke: 'var(--acento)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    // Mínimo y final, etiquetados
+    const iMin = S.base.indexOf(Math.min(...S.base));
+    const etiquetas = [];
+    if (iMin > 0 && S.base[iMin] < 0) etiquetas.push([iMin, `Mínimo: ${dinero(S.base[iMin], f.moneda)} (mes ${iMin})`, 'abajo']);
+    etiquetas.push([meses, dinero(S.base[meses], f.moneda), 'arriba']);
+    for (const [i, texto, lado] of etiquetas) {
+      const cx = x(i), cy = y(S.base[i]);
+      svg.append(s('circle', { cx, cy, r: 4, fill: 'var(--acento)', stroke: 'var(--superficie)', 'stroke-width': 2 }));
+      const anchoT = anchoTexto(texto, 12);
+      let tx = cx, ancla = 'middle';
+      if (cx + anchoT / 2 > W - M.der) { tx = cx - 6; ancla = 'end'; }
+      else if (cx - anchoT / 2 < M.izq) { tx = cx + 6; ancla = 'start'; }
+      let ty = lado === 'abajo' ? cy + 20 : cy - 10;
+      if (ty > H - M.aba - 4) ty = cy - 10;
+      if (ty < M.arr + 10) ty = cy + 20;
+      svg.append(s('text', { x: tx, y: ty, 'text-anchor': ancla, 'font-size': 12, 'font-weight': 600, fill: 'var(--tinta)', class: 'num', texto }));
+    }
+    // Cruz y tooltip
+    const guia = s('line', { y1: M.arr, y2: H - M.aba, stroke: 'var(--eje)', 'stroke-width': 1, visibility: 'hidden' });
+    const punto = s('circle', { r: 4, fill: 'var(--acento)', stroke: 'var(--superficie)', 'stroke-width': 2, visibility: 'hidden' });
+    svg.append(guia, punto);
+    const nombres = ['optimista', 'base', 'pesimista'].filter((n) => S[n]).concat(Object.keys(S).filter((n) => !['optimista', 'base', 'pesimista'].includes(n)));
+    const contenido = (i) => {
+      const filas = [tTitulo(i === 0 ? 'Hoy, después de invertir' : `Mes ${i}${f.abierto[i - 1] ? '' : ' · preparación'}`)];
+      for (const n of nombres) filas.push(tFila(n === 'base' ? claveLinea('var(--acento)') : claveCaja('var(--banda)'), dinero(S[n][i], f.moneda), n));
+      if (i > 0) filas.push(h('div', { clase: 't-texto', texto: `Resultado del mes (base): ${dinero(base.resultado[i - 1], f.moneda)}` }));
+      return filas;
+    };
+    let foco = meses;
+    const marcar = (i, e) => {
+      foco = i;
+      guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i)); guia.setAttribute('visibility', 'visible');
+      punto.setAttribute('cx', x(i)); punto.setAttribute('cy', y(S.base[i])); punto.setAttribute('visibility', 'visible');
+      mostrarTooltip(e, contenido(i));
+    };
+    const capa = s('rect', { x: M.izq, y: M.arr, width: W - M.izq - M.der, height: H - M.arr - M.aba, fill: 'transparent' });
+    capa.addEventListener('pointermove', (e) => {
+      const r = svg.getBoundingClientRect();
+      const px = (e.clientX - r.left) * (W / r.width);
+      marcar(Math.max(0, Math.min(meses, Math.round(((px - M.izq) / (W - M.izq - M.der)) * meses))), e);
+    });
+    const salir = () => { guia.setAttribute('visibility', 'hidden'); punto.setAttribute('visibility', 'hidden'); ocultarTooltip(); };
+    capa.addEventListener('pointerleave', salir);
+    svg.addEventListener('blur', salir);
+    svg.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const i = Math.max(0, Math.min(meses, foco + (e.key === 'ArrowRight' ? 1 : -1)));
+      const r = svg.getBoundingClientRect();
+      marcar(i, { clientX: r.left + (x(i) / W) * r.width, clientY: r.top + (y(S.base[i]) / H) * r.height });
+    });
+    svg.append(capa);
+    c.append(svg);
+  }
+  function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
+
+  // ---------- Clientes ----------
+  const ORDEN = ['definitivamente_no', 'probablemente_no', 'quizas', 'probablemente_si', 'definitivamente_si'];
+  const RESPUESTA = {
+    definitivamente_no: ['Definitivamente no', 'var(--no-2)', 'var(--no-2-tinta)'],
+    probablemente_no: ['Probablemente no', 'var(--no-1)', 'var(--no-1-tinta)'],
+    quizas: ['Quizás', 'var(--neutro)', 'var(--neutro-tinta)'],
+    probablemente_si: ['Probablemente sí', 'var(--si-1)', 'var(--si-1-tinta)'],
+    definitivamente_si: ['Definitivamente sí', 'var(--si-2)', 'var(--si-2-tinta)'],
+  };
+  function tarjetaClientes(p) {
+    const c = p.clientes;
+    if (!c) return tarjeta('Qué dicen los clientes', 'Aparece cuando esté hecha la simulación (/clientes).', '', h('p', { clase: 'vacio', texto: 'Sin datos todavía.' }));
+    const leyenda = h('ul', { clase: 'leyenda' }, ORDEN.map((k) => h('li', null, claveCaja(RESPUESTA[k][1]), RESPUESTA[k][0])));
+    const cont = h('div', { clase: 'grafico' });
+    const cifras = h('div', { clase: 'cifras' },
+      h('div', null, h('b', { clase: 'num', texto: pct(c.declarada) }), h('span', { texto: 'dicen que comprarían' })),
+      h('div', null, h('b', { clase: 'num', texto: pct(c.estimada) }), h('span', { texto: 'compra realista (corregida)' })),
+      h('div', null, h('b', { clase: 'num', texto: pct(c.repetirian) }), h('span', { texto: 'repetirían cada mes o más' })),
+      c.objeciones && c.objeciones[0] ? h('div', null, h('b', { texto: c.objeciones[0].etiqueta }), h('span', { texto: `objeción principal (${pct(c.objeciones[0].pct)})` })) : null,
+    );
+    const t = tarjeta('Qué dicen los clientes', `${numero(c.n)} personas simuladas: tienden a decir que sí, compruébalo con gente real.`, '', leyenda, cont, cifras);
+    registrar(cont, (el, W) => dibujarClientes(el, W, c));
+    return conVistaTabla(t, () => {
+      const filas = [['Todas', c.n, c.decisiones]].concat((c.segmentos || []).filter((x) => x.decisiones).map((x) => [x.nombre, x.n, x.decisiones]));
+      return tabla(['Grupo', 'Personas', ...ORDEN.map((k) => RESPUESTA[k][0])], filas.map(([nombre, n, d]) => [nombre, numero(n), ...ORDEN.map((k) => numero(d[k] || 0))]), [1, 2, 3, 4, 5, 6]);
+    });
+  }
+
+  function barra(x, y, w, alto, izq, der) {
+    const r = Math.min(4, w / 2, alto / 2);
+    const ri = izq ? r : 0, rd = der ? r : 0;
+    return `M${x + ri},${y}H${x + w - rd}${rd ? `A${rd},${rd} 0 0 1 ${x + w},${y + rd}` : ''}V${y + alto - rd}${rd ? `A${rd},${rd} 0 0 1 ${x + w - rd},${y + alto}` : ''}H${x + ri}${ri ? `A${ri},${ri} 0 0 1 ${x},${y + alto - ri}` : ''}V${y + ri}${ri ? `A${ri},${ri} 0 0 1 ${x + ri},${y}` : ''}Z`;
+  }
+
+  function dibujarClientes(c, W, datos) {
+    const filas = [{ nombre: 'Todas las personas', n: datos.n, d: datos.decisiones }]
+      .concat((datos.segmentos || []).filter((x) => x.decisiones && x.n).map((x) => ({ nombre: x.nombre, n: x.n, d: x.decisiones })));
+    const estrecho = W < 520;
+    const etiquetaW = estrecho ? 0 : Math.min(200, Math.max(120, W * 0.34));
+    const alto = 20, sep = estrecho ? 12 : 14, arriba = 22, rotulo = estrecho ? 18 : 0;
+    const H = arriba + filas.length * (rotulo + alto + sep) - sep + 6;
+    const fr = filas.map((f) => {
+      const n = Math.max(1, f.n);
+      const v = Object.fromEntries(ORDEN.map((k) => [k, (f.d[k] || 0) / n]));
+      return { ...f, v, neg: v.definitivamente_no + v.probablemente_no + v.quizas / 2, pos: v.quizas / 2 + v.probablemente_si + v.definitivamente_si };
+    });
+    const maximo = Math.min(1, Math.ceil(Math.max(...fr.map((f) => Math.max(f.neg, f.pos)), 0.1) * 10) / 10);
+    const zona = W - etiquetaW - (estrecho ? 0 : 8);
+    const x0 = etiquetaW + zona / 2;
+    const esc = zona / 2 / maximo;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `Respuestas de ${numero(datos.n)} personas simuladas, por grupo.` });
+    c.append(svg);
+    svg.append(s('text', { x: x0 - 8, y: 12, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--tinta-2)', texto: '← No' }));
+    svg.append(s('text', { x: x0 + 8, y: 12, 'font-size': 11, fill: 'var(--tinta-2)', texto: 'Sí →' }));
+    fr.forEach((f, i) => {
+      const y = arriba + i * (rotulo + alto + sep) + rotulo;
+      const etiqueta = s('text', { x: 0, y: estrecho ? y - 5 : y + 14, 'font-size': 12, fill: 'var(--tinta)', 'font-weight': i === 0 ? 600 : 400, texto: `${f.nombre} (${numero(f.n)})` });
+      svg.append(etiqueta);
+      ajustar(etiqueta, estrecho ? W : etiquetaW - 10);
+      let cursor = x0 - f.neg * esc;
+      const visibles = ORDEN.filter((k) => f.v[k] > 0);
+      visibles.forEach((k, j) => {
+        const w = f.v[k] * esc;
+        const xi = cursor + (j > 0 ? 1 : 0);
+        const wi = Math.max(0, w - (j > 0 ? 1 : 0) - (j < visibles.length - 1 ? 1 : 0));
+        cursor += w;
+        const [etiqueta, color, tinta] = RESPUESTA[k];
+        const forma = s('path', { d: barra(xi, y, wi, alto, j === 0, j === visibles.length - 1), fill: color, tabindex: 0, role: 'img', 'aria-label': `${f.nombre}: ${etiqueta}, ${numero(f.d[k] || 0)} (${pct(f.v[k])})` });
+        conTooltip(forma, () => [tTitulo(f.nombre), tFila(claveCaja(color), pct(f.v[k]), `${etiqueta} · ${numero(f.d[k] || 0)} de ${numero(f.n)}`)]);
+        svg.append(forma);
+        const texto = pct(f.v[k]);
+        if (wi >= anchoTexto(texto, 11) + 8) svg.append(s('text', { x: xi + wi / 2, y: y + 14, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 600, fill: tinta, 'pointer-events': 'none', class: 'num', texto }));
+      });
+    });
+    if (estrecho) {
+      fr.forEach((_, i) => {
+        const y = arriba + i * (rotulo + alto + sep) + rotulo;
+        svg.append(s('line', { x1: x0, x2: x0, y1: y - 3, y2: y + alto + 3, stroke: 'var(--eje)', 'stroke-width': 1 }));
+      });
+    } else svg.append(s('line', { x1: x0, x2: x0, y1: arriba - 4, y2: H - 2, stroke: 'var(--eje)', 'stroke-width': 1 }));
+  }
+
+  // ---------- Precio aceptable ----------
+  function tarjetaPrecio(p) {
+    const c = p.clientes, pr = p.precio;
+    const vw = c && c.precio;
+    if (!vw || vw.pmc == null || vw.pme == null) {
+      return tarjeta('Precio que aceptan', 'Aparece con la simulación de clientes (/clientes).', '', pr ? h('p', { clase: 'vacio', texto: 'Hay precios fijados, pero no rango de los clientes.' }) : h('p', { clase: 'vacio', texto: 'Sin datos todavía.' }));
+    }
+    const m = c.moneda;
+    const cont = h('div', { clase: 'grafico' });
+    const leyenda = h('ul', { clase: 'leyenda' },
+      h('li', null, claveCaja('var(--acento-suave)'), 'Rango aceptable'),
+      c.precioReferencia != null ? h('li', null, h('span', { clase: 'muestra', style: 'background:var(--tinta);transform:rotate(45deg) scale(.8)' }), 'Precio planteado') : null,
+      pr && pr.precioPrincipal != null ? h('li', null, clavePunto('var(--acento)'), 'Precio elegido') : null,
+    );
+    const texto = `Método Van Westendorp · ${c.producto || 'producto de referencia'}`;
+    const t = tarjeta('Precio que aceptan', texto, '', leyenda, cont);
+    registrar(cont, (el, W) => dibujarPrecio(el, W, vw, c.precioReferencia, pr ? pr.precioPrincipal : null, m));
+    return conVistaTabla(t, () => tabla(['Punto', 'Precio'], [
+      ['Barato marginal (por debajo dudan de la calidad)', dinero(vw.pmc, m, 2)],
+      ['Precio óptimo', dinero(vw.opp, m, 2)],
+      ['Precio de indiferencia', dinero(vw.ipp, m, 2)],
+      ['Caro marginal (por encima, demasiado caro)', dinero(vw.pme, m, 2)],
+      ['Precio planteado en la ficha', dinero(c.precioReferencia, m, 2)],
+      ['Precio elegido (producto principal)', pr ? dinero(pr.precioPrincipal, m, 2) : '—'],
+    ], [1]));
+  }
+
+  function dibujarPrecio(c, W, vw, planteado, elegido, m) {
+    const valores = [vw.pmc, vw.pme, vw.opp, vw.ipp, planteado, elegido].filter((v) => v != null && isFinite(v));
+    const lo = Math.min(...valores) * 0.85, hi = Math.max(...valores) * 1.12;
+    const { ticks } = marcas(lo, hi, 5);
+    const M = { izq: 12, der: 12 };
+    const H = 150, yBarra = 78;
+    const x = (v) => M.izq + ((v - lo) / (hi - lo)) * (W - M.izq - M.der);
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `Rango aceptable de ${dinero(vw.pmc, m, 2)} a ${dinero(vw.pme, m, 2)}.` });
+    svg.append(s('line', { x1: M.izq, x2: W - M.der, y1: yBarra + 5, y2: yBarra + 5, stroke: 'var(--rejilla)', 'stroke-width': 1 }));
+    for (const v of ticks) {
+      if (v < lo || v > hi) continue;
+      svg.append(s('text', { x: x(v), y: H - 4, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--tinta-2)', class: 'num', texto: dinero(v, m, 0) }));
+    }
+    const rango = s('path', { d: barra(x(vw.pmc), yBarra, Math.max(2, x(vw.pme) - x(vw.pmc)), 10, true, true), fill: 'var(--acento-suave)', tabindex: 0 });
+    conTooltip(rango, () => [tTitulo('Rango aceptable'), h('div', { clase: 'num', texto: `${dinero(vw.pmc, m, 2)} – ${dinero(vw.pme, m, 2)}` })]);
+    svg.append(rango);
+    // Marcas de óptimo e indiferencia, con etiquetas debajo sin solaparse
+    const puntos = [['Óptimo', vw.opp], ['Indiferencia', vw.ipp]].filter(([, v]) => v != null);
+    let ultimaX = -Infinity, fila = 0;
+    puntos.sort((a, b) => a[1] - b[1]).forEach(([nombre, v]) => {
+      svg.append(s('line', { x1: x(v), x2: x(v), y1: yBarra - 3, y2: yBarra + 13, stroke: 'var(--tinta-2)', 'stroke-width': 2, 'stroke-linecap': 'round' }));
+      const texto = `${nombre} ${dinero(v, m, 2)}`;
+      fila = x(v) - ultimaX < anchoTexto(texto, 11) + 8 ? fila + 1 : 0;
+      ultimaX = x(v);
+      svg.append(s('text', { x: x(v), y: yBarra + 28 + fila * 14, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--tinta-2)', class: 'num', texto }));
+    });
+    // Precio planteado y elegido, con etiquetas arriba
+    const marcadores = [];
+    if (planteado != null) marcadores.push(['Planteado', planteado, 'rombo']);
+    if (elegido != null) marcadores.push(['Elegido', elegido, 'punto']);
+    if (marcadores.length === 2 && Math.abs(planteado - elegido) < 1e-9) marcadores.splice(0, 2, ['Planteado y elegido', elegido, 'punto']);
+    let previa = -Infinity, nivel = 0;
+    marcadores.sort((a, b) => a[1] - b[1]).forEach(([nombre, v, tipo]) => {
+      const cx = x(v), cy = yBarra + 5;
+      if (tipo === 'rombo') svg.append(s('path', { d: `M${cx},${cy - 7}L${cx + 7},${cy}L${cx},${cy + 7}L${cx - 7},${cy}Z`, fill: 'var(--tinta)', stroke: 'var(--superficie)', 'stroke-width': 2 }));
+      else svg.append(s('circle', { cx, cy, r: 6, fill: 'var(--acento)', stroke: 'var(--superficie)', 'stroke-width': 2 }));
+      const texto = `${nombre}: ${dinero(v, m, 2)}`;
+      nivel = cx - previa < anchoTexto(texto, 12) + 10 ? nivel + 1 : 0;
+      previa = cx;
+      const anchoT = anchoTexto(texto, 12);
+      let tx = cx, ancla = 'middle';
+      if (cx + anchoT / 2 > W - M.der) { tx = cx + 6; ancla = 'end'; }
+      if (cx - anchoT / 2 < M.izq) { tx = cx - 6; ancla = 'start'; }
+      svg.append(s('text', { x: tx, y: yBarra - 16 - nivel * 16, 'text-anchor': ancla, 'font-size': 12, 'font-weight': 600, fill: 'var(--tinta)', class: 'num', texto }));
+    });
+    c.append(svg);
+  }
+
+  // ---------- Consejo ----------
+  function tarjetaConsejo(p) {
+    const c = p.consejo;
+    if (!c) return tarjeta('El consejo', 'Aparece cuando vote el consejo (/consejo).', '', h('p', { clase: 'vacio', texto: 'Sin votos todavía.' }));
+    const sub = c.tieneRonda2 ? `Media: ${nota(c.media1)} en la 1.ª ronda y ${nota(c.media2)} con todos los datos.` : `Media: ${nota(c.media1)}. La 2.ª ronda llega con /veredicto.`;
+    const leyenda = c.tieneRonda2 ? h('ul', { clase: 'leyenda' }, h('li', null, clavePunto('var(--acento-suave)'), '1.ª ronda (solo la idea)'), h('li', null, clavePunto('var(--acento)'), '2.ª ronda (con todos los datos)')) : null;
+    const cont = h('div', { clase: 'grafico' });
+    const t = tarjeta('El consejo', sub, '', leyenda, cont);
+    registrar(cont, (el, W) => dibujarConsejo(el, W, c));
+    return conVistaTabla(t, () => tabla(['Asesor', '1.ª ronda', 'Voto', '2.ª ronda', 'Voto'], c.asesores.map((a) => [a.asesor, nota(a.nota1), a.voto1 || '—', nota(a.nota2), a.voto2 || '—']), [1, 3]));
+  }
+
+  function dibujarConsejo(c, W, datos) {
+    const estrecho = W < 520;
+    const etiquetaW = estrecho ? 8 : Math.min(210, Math.max(120, W * 0.36));
+    const votosW = 70;
+    const alto = estrecho ? 46 : 32, arriba = 8, abajo = 26;
+    const H = arriba + datos.asesores.length * alto + abajo;
+    const x = (v) => etiquetaW + (v / 5) * (W - etiquetaW - votosW - 8);
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': 'Notas de cada asesor del consejo.' });
+    c.append(svg);
+    for (let v = 0; v <= 5; v++) {
+      svg.append(s('line', { x1: x(v), x2: x(v), y1: arriba, y2: H - abajo, stroke: 'var(--rejilla)', 'stroke-width': 1 }));
+      svg.append(s('text', { x: x(v), y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--tinta-2)', class: 'num', texto: String(v) }));
+    }
+    datos.asesores.forEach((a, i) => {
+      const cy = arriba + i * alto + alto / 2 + (estrecho ? 8 : 0);
+      const etiqueta = s('text', { x: 0, y: estrecho ? cy - 12 : cy + 4, 'font-size': 12, fill: 'var(--tinta)', texto: a.asesor });
+      svg.append(etiqueta);
+      ajustar(etiqueta, estrecho ? W - votosW : etiquetaW - 10);
+      if (a.nota1 != null && a.nota2 != null) svg.append(s('line', { x1: x(a.nota1), x2: x(a.nota2), y1: cy, y2: cy, stroke: 'var(--eje)', 'stroke-width': 2 }));
+      if (a.nota1 != null) svg.append(s('circle', { cx: x(a.nota1), cy, r: 5, fill: datos.tieneRonda2 ? 'var(--acento-suave)' : 'var(--acento)', stroke: 'var(--superficie)', 'stroke-width': 2 }));
+      if (a.nota2 != null) svg.append(s('circle', { cx: x(a.nota2), cy, r: 5, fill: 'var(--acento)', stroke: 'var(--superficie)', 'stroke-width': 2 }));
+      const votos = datos.tieneRonda2 && a.voto2 ? `${a.voto1 || '—'} → ${a.voto2}` : a.voto1 || '';
+      svg.append(s('text', { x: W, y: cy + 4, 'text-anchor': 'end', 'font-size': 12, 'font-weight': 600, fill: 'var(--tinta)', texto: votos }));
+      const zona = s('rect', { x: 0, y: arriba + i * alto, width: W, height: alto, fill: 'transparent', tabindex: 0, role: 'img', 'aria-label': `${a.asesor}: ${nota(a.nota1)}${a.nota2 != null ? ' y luego ' + nota(a.nota2) : ''}` });
+      conTooltip(zona, () => {
+        const filas = [tTitulo(a.asesor), tFila(clavePunto(datos.tieneRonda2 ? 'var(--acento-suave)' : 'var(--acento)'), nota(a.nota1), `1.ª ronda · ${a.voto1 || ''}`)];
+        if (a.nota2 != null) filas.push(tFila(clavePunto('var(--acento)'), nota(a.nota2), `2.ª ronda · ${a.voto2 || ''}`));
+        const razon = a.razon2 || a.razon1;
+        if (razon) filas.push(h('div', { clase: 't-texto', texto: razon }));
+        return filas;
+      });
+      svg.append(zona);
+    });
+  }
+
+  // ---------- Productos y márgenes ----------
+  function tarjetaMargenes(p) {
+    const pr = p.precio;
+    if (!pr) return tarjeta('Productos y márgenes', 'Aparece cuando estén fijados los precios (/precio).', '', h('p', { clase: 'vacio', texto: 'Sin datos todavía.' }));
+    const m = pr.moneda;
+    const cuerpo = h('div', { style: 'overflow-x:auto' }, tabla(
+      ['Producto', 'Precio', pr.conIva ? 'Sin IVA' : 'Neto', 'Coste', 'Margen', '%'],
+      pr.productos.map((x) => [x.nombre, dinero(x.precio, m, 2), dinero(x.neto, m, 2), dinero(x.coste, m, 2), dinero(x.margen, m, 2), pct(x.margenPct)]),
+      [1, 2, 3, 4, 5],
+    ));
+    return tarjeta('Productos y márgenes', pr.conIva ? `Precios con IVA (${pct(pr.iva)}); el margen se calcula sin IVA.` : 'Precios sin impuestos.', '', cuerpo);
+  }
+
+  // ---------- Documentos ----------
+  // ---------- Mercado simulado ----------
+  function tarjetaMercado(p) {
+    const m = p.mercado;
+    const sus = m.tipo === 'suscripcion';
+    const sub = `${numero(m.personas)} personas simuladas ${numero(m.vueltas)} veces sobre un mercado real de ${numero(m.poblacion.total)}${m.poblacion.conFuente ? '' : ' (población sin fuente comprobada)'}. Las rayas van del escenario pesimista al optimista.`;
+    const embudo = h('div', { clase: 'grafico' });
+    const mensual = h('div', { clase: 'grafico' });
+    const leyenda = h('ul', { clase: 'leyenda' },
+      h('li', null, claveLinea('var(--acento)'), 'Escenario base'),
+      h('li', null, claveCaja('var(--banda)'), 'Entre el pesimista y el optimista'),
+    );
+    const t = tarjeta('Mercado simulado', sub, '', h('h4', { clase: 'sub-grafico', style: 'margin-top:4px', texto: `En ${m.embudo.mes} meses` }), embudo, h('h4', { clase: 'sub-grafico', texto: sus ? 'Suscriptores mes a mes' : 'Compras mes a mes' }), leyenda, mensual);
+    registrar(embudo, (c, W) => dibujarEmbudo(c, W, m));
+    registrar(mensual, (c, W) => dibujarMercadoMes(c, W, m));
+    return conVistaTabla(t, () => tabla(['Mes', 'Te conocen', `${sus ? 'Suscriptores' : 'Compras'} pesimista`, 'Base', 'Optimista'], m.ventas.p50.map((v, i) => [String(i + 1), numero(m.conocen[i]), numero(m.ventas.p10[i]), numero(v), numero(m.ventas.p90[i])]), [1, 2, 3, 4]));
+  }
+
+  function dibujarEmbudo(c, W, m) {
+    const e = m.embudo;
+    const sus = m.tipo === 'suscripcion';
+    const P = m.poblacion.total || 1;
+    const filas = [
+      { nombre: 'En el mercado', v: [P, P, P], real: true },
+      { nombre: 'Te conocen', v: e.conocen },
+      { nombre: sus ? 'Se suscriben alguna vez' : 'Te compran alguna vez', v: e.compran },
+    ];
+    if (!sus) filas.push({ nombre: 'Repiten', v: e.repiten });
+    filas.push({ nombre: `Activos el mes ${e.mes}`, v: e.activos });
+    const estrecho = W < 520;
+    const etiquetaW = estrecho ? 0 : Math.min(190, Math.max(120, W * 0.3));
+    const valorW = 112;
+    const alto = 18, sep = estrecho ? 10 : 12, rotulo = estrecho ? 18 : 0, arriba = 2;
+    const H = arriba + filas.length * (rotulo + alto + sep) - sep + 4;
+    const x0 = estrecho ? 0 : etiquetaW + 8;
+    const zona = Math.max(40, W - x0 - valorW);
+    const esc = (v) => (Math.max(0, Math.min(P, v)) / P) * zona;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `En ${e.mes} meses, de ${numero(P)} personas te conocen ${numero(e.conocen[1])} y ${sus ? 'se suscriben' : 'te compran'} ${numero(e.compran[1])}.` });
+    c.append(svg);
+    filas.forEach((f, i) => {
+      const y = arriba + i * (rotulo + alto + sep) + rotulo;
+      const et = s('text', { x: 0, y: estrecho ? y - 5 : y + 13, 'font-size': 12, fill: 'var(--tinta)', 'font-weight': f.real ? 600 : 400, texto: f.nombre });
+      svg.append(et);
+      ajustar(et, estrecho ? W : etiquetaW - 4);
+      const color = f.real ? 'var(--acento-suave)' : 'var(--acento)';
+      const w = Math.max(3, esc(f.v[1]));
+      const forma = s('path', { d: barra(x0, y, w, alto, true, true), fill: color, tabindex: 0, role: 'img', 'aria-label': `${f.nombre}: ${numero(f.v[1])}${f.real ? ' personas reales' : `, de ${numero(f.v[0])} a ${numero(f.v[2])}`}` });
+      conTooltip(forma, () => [tTitulo(f.nombre), tFila(claveCaja(color), numero(f.v[1]), f.real ? 'personas reales del mercado' : `${pct(f.v[1] / P, 1)} del mercado (base)`), f.real ? null : h('div', { clase: 't-texto', texto: `Pesimista ${numero(f.v[0])} · optimista ${numero(f.v[2])}` })].filter(Boolean));
+      svg.append(forma);
+      let fin = x0 + w;
+      if (!f.real && f.v[2] > f.v[0]) {
+        const xa = x0 + esc(f.v[0]), xb = x0 + esc(f.v[2]), ym = y + alto / 2;
+        svg.append(s('line', { x1: xa, x2: xb, y1: ym, y2: ym, stroke: 'var(--tinta)', 'stroke-width': 1.5, 'pointer-events': 'none' }));
+        for (const xx of [xa, xb]) svg.append(s('line', { x1: xx, x2: xx, y1: ym - 5, y2: ym + 5, stroke: 'var(--tinta)', 'stroke-width': 1.5, 'pointer-events': 'none' }));
+        fin = Math.max(fin, xb);
+      }
+      const r = f.v[1] / P;
+      svg.append(s('text', { x: fin + 8, y: y + 13, 'font-size': 12, 'font-weight': 600, fill: 'var(--tinta)', class: 'num', texto: f.real ? numero(P) : `${numero(f.v[1])} · ${pct(r, r < 0.1 ? 1 : 0)}` }));
+    });
+  }
+
+  function dibujarMercadoMes(c, W, m) {
+    const T = m.ventas.p50.length;
+    const { ticks, min, max } = marcas(0, Math.max(1, ...m.ventas.p90), 4);
+    const M = { izq: 52, der: 12, arr: 10, aba: 30 };
+    const H = 220;
+    const x = (i) => M.izq + (T > 1 ? i / (T - 1) : 0) * (W - M.izq - M.der);
+    const y = (v) => M.arr + (1 - (v - min) / (max - min || 1)) * (H - M.arr - M.aba);
+    const sus = m.tipo === 'suscripcion';
+    const ultimo = T - 1;
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', tabindex: 0, 'aria-label': `${sus ? 'Suscriptores' : 'Compras'} al mes del mercado simulado. Mes ${m.embudo.mes}: ${numero(m.ventas.p50[m.embudo.mes - 1])}; mes ${T}: ${numero(m.ventas.p50[ultimo])}.` });
+    for (const v of ticks) {
+      svg.append(s('line', { x1: M.izq, x2: W - M.der, y1: y(v), y2: y(v), stroke: v === 0 ? 'var(--eje)' : 'var(--rejilla)', 'stroke-width': 1 }));
+      svg.append(s('text', { x: M.izq - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--tinta-2)', class: 'num', texto: numeroCorto(v) }));
+    }
+    const pasos = [1, 2, 3, 6, 12];
+    const paso = pasos.find((q) => (W - M.izq - M.der) / (T / q) >= 34) || 12;
+    for (let i = 0; i < T; i++) {
+      // El mes 1 solo si no se pega al siguiente rótulo.
+      if ((i + 1) % paso !== 0 && !(i === 0 && paso > 2)) continue;
+      svg.append(s('text', { x: x(i), y: H - M.aba + 18, 'text-anchor': i === 0 ? 'start' : 'middle', 'font-size': 11, fill: 'var(--tinta-2)', class: 'num', texto: String(i + 1) }));
+    }
+    svg.append(s('text', { x: W - M.der, y: H - 2, 'text-anchor': 'end', 'font-size': 11, fill: 'var(--tinta-2)', texto: 'meses desde la apertura' }));
+    const arriba = m.ventas.p90.map((v, i) => `${x(i)},${y(v)}`);
+    const abajo = m.ventas.p10.map((v, i) => `${x(i)},${y(v)}`).reverse();
+    svg.append(s('polygon', { points: arriba.concat(abajo).join(' '), fill: 'var(--banda)' }));
+    svg.append(s('path', { d: m.ventas.p50.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join(''), fill: 'none', stroke: 'var(--acento)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    // El mes con más ventas, etiquetado.
+    const iMax = m.ventas.p50.indexOf(Math.max(...m.ventas.p50));
+    const texto = `${numero(m.ventas.p50[iMax])} (mes ${iMax + 1})`;
+    const cx = x(iMax), cy = y(m.ventas.p50[iMax]);
+    svg.append(s('circle', { cx, cy, r: 4, fill: 'var(--acento)', stroke: 'var(--superficie)', 'stroke-width': 2 }));
+    const aw = anchoTexto(texto, 12);
+    const derecha = cx + aw / 2 > W - M.der, izquierda = cx - aw / 2 < M.izq;
+    svg.append(s('text', { x: derecha ? cx - 6 : izquierda ? cx + 6 : cx, y: Math.max(M.arr + 10, cy - 10), 'text-anchor': derecha ? 'end' : izquierda ? 'start' : 'middle', 'font-size': 12, 'font-weight': 600, fill: 'var(--tinta)', class: 'num', texto }));
+    const guia = s('line', { y1: M.arr, y2: H - M.aba, stroke: 'var(--eje)', 'stroke-width': 1, visibility: 'hidden' });
+    const punto = s('circle', { r: 4, fill: 'var(--acento)', stroke: 'var(--superficie)', 'stroke-width': 2, visibility: 'hidden' });
+    svg.append(guia, punto);
+    const contenido = (i) => [
+      tTitulo(`Mes ${i + 1}`),
+      tFila(claveCaja('var(--banda)'), numero(m.ventas.p90[i]), 'optimista'),
+      tFila(claveLinea('var(--acento)'), numero(m.ventas.p50[i]), sus ? 'suscriptores (base)' : 'compras (base)'),
+      tFila(claveCaja('var(--banda)'), numero(m.ventas.p10[i]), 'pesimista'),
+      h('div', { clase: 't-texto', texto: `Te conocen ${numero(m.conocen[i])} personas` }),
+    ];
+    let foco = ultimo;
+    const marcar = (i, e) => {
+      foco = i;
+      guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i)); guia.setAttribute('visibility', 'visible');
+      punto.setAttribute('cx', x(i)); punto.setAttribute('cy', y(m.ventas.p50[i])); punto.setAttribute('visibility', 'visible');
+      mostrarTooltip(e, contenido(i));
+    };
+    const capa = s('rect', { x: M.izq, y: M.arr, width: W - M.izq - M.der, height: H - M.arr - M.aba, fill: 'transparent' });
+    capa.addEventListener('pointermove', (e) => {
+      const r = svg.getBoundingClientRect();
+      const px = (e.clientX - r.left) * (W / r.width);
+      marcar(Math.max(0, Math.min(ultimo, Math.round(((px - M.izq) / (W - M.izq - M.der)) * ultimo))), e);
+    });
+    const salir = () => { guia.setAttribute('visibility', 'hidden'); punto.setAttribute('visibility', 'hidden'); ocultarTooltip(); };
+    capa.addEventListener('pointerleave', salir);
+    svg.addEventListener('blur', salir);
+    svg.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const i = Math.max(0, Math.min(ultimo, foco + (e.key === 'ArrowRight' ? 1 : -1)));
+      const r = svg.getBoundingClientRect();
+      marcar(i, { clientX: r.left + (x(i) / W) * r.width, clientY: r.top + (y(m.ventas.p50[i]) / H) * r.height });
+    });
+    svg.append(capa);
+    c.append(svg);
+  }
+
+  // ---------- De dónde sale cada número ----------
+  function tarjetaFundamentos(p) {
+    const f = p.finanzas;
+    const fu = f.fundamentos;
+    const r = fu.resumen || {};
+    const m = f.moneda;
+    const filas = [
+      ['Personas en el mercado', r.poblacion ? 'con fuente' : 'sin fuente', r.poblacion],
+      ['A cuánta gente llega el marketing', r.alcance ? 'con fuente o cálculo' : 'sin fuente', r.alcance],
+      ['Ventas', r.demanda === 'mercado' ? 'del mercado simulado' : 'estimadas a mano', r.demanda === 'mercado'],
+      ['Coste por venta', `${pct(r.coste)} con fuente`, r.coste >= 0.8],
+      ['Comisiones de venta', `${pct(r.comisiones)} con fuente`, r.comisiones >= 0.8],
+      ['Inversión', `${pct(r.inversion)} del importe con fuente`, r.inversion >= 0.8],
+      ['Costes fijos', `${pct(r.fijos)} del importe con fuente`, r.fijos >= 0.8],
+    ];
+    const lista = h('ul', { clase: 'fundamentos' }, filas.map(([k, v, ok]) => h('li', null, icono(ok ? 'bueno' : 'aviso'), h('span', { texto: k }), h('b', { texto: v }))));
+    const partes = [h('div', { style: 'margin-bottom:12px' }, fu.fundado ? chip('bueno', 'Las cuentas tienen fundamento') : chip('aviso', 'Falta fundamento')), lista];
+    if (fu.faltan && fu.faltan.length) partes.push(h('p', { clase: 'fundamentos-falta', texto: `Falta: ${fu.faltan.join('; ')}. Mientras falte, el veredicto no puede pasar de «validar primero».` }));
+    const pr = f.probabilidad;
+    if (pr) {
+      partes.push(h('div', { clase: 'cifras' },
+        h('div', null, h('b', { clase: 'num', texto: pct(pr.con_mes_positivo) }), h('span', { texto: 'de las simulaciones con algún mes en beneficio' })),
+        h('div', null, h('b', { clase: 'num', texto: pct(pr.recupera) }), h('span', { texto: 'recuperan lo invertido' })),
+        Array.isArray(pr.faltan_con_colchon) ? h('div', null, h('b', { clase: 'num', texto: dinero(pr.faltan_con_colchon[1], m) }), h('span', { texto: `te faltan (de ${dinero(pr.faltan_con_colchon[0], m)} a ${dinero(pr.faltan_con_colchon[2], m)})` })) : null,
+      ));
+    }
+    partes.push(h('p', { style: 'margin:14px 0 0' }, h('button', { clase: 'boton', type: 'button', texto: 'Ver cada cifra y su fuente', onclick: () => abrirDocumento('finanzas') })));
+    return tarjeta('De dónde sale cada número', `${numero(fu.con_fuente)} de ${numero(fu.total)} cifras de las cuentas con fuente, dato tuyo, cálculo o decisión tuya.`, '', ...partes);
+  }
+
+  function abrirDocumento(clave) {
+    vista.doc = clave;
+    escribirHash();
+    pintarDocumento();
+    const zona = document.getElementById('documentos');
+    if (zona) zona.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function tarjetaDocumentos(p) {
+    const t = h('section', { clase: 'tarjeta c12', id: 'documentos' },
+      h('header', null, h('div', null, h('h3', { texto: 'Informes' }), h('p', { clase: 'subtitulo', texto: 'Lo que ha escrito cada fase. Los enlaces entre informes se abren aquí mismo.' })), h('div', { clase: 'acciones-doc' }, selectorVersion(p), h('div', { clase: 'acciones-doc', id: 'doc-acciones' }))),
+      h('div', { clase: 'pestanas', role: 'tablist', id: 'pestanas' }),
+      h('article', { clase: 'doc', id: 'doc', role: 'tabpanel' }),
+    );
+    return t;
+  }
+  function pintarDocumento() {
+    const p = actual();
+    const pestanas = document.getElementById('pestanas');
+    const doc = document.getElementById('doc');
+    if (!p || !pestanas || !doc) return;
+    const docs = p.documentos || [];
+    if (!docs.length) { doc.replaceChildren(h('p', { clase: 'vacio', texto: 'Todavía no hay informes.' })); return; }
+    if (!vista.doc || !docs.some((d) => d.clave === vista.doc)) vista.doc = (docs.find((d) => d.clave === 'veredicto') || docs[0]).clave;
+    pintarAccionDoc();
+    pestanas.replaceChildren(...docs.map((d) => h('button', {
+      clase: 'pestana', type: 'button', role: 'tab', 'aria-selected': d.clave === vista.doc ? 'true' : 'false',
+      onclick: () => { vista.doc = d.clave; escribirHash(); pintarDocumento(); },
+      texto: d.numero ? `${d.numero} · ${d.titulo}` : d.titulo,
+    })));
+    const elegido = docs.find((d) => d.clave === vista.doc);
+    if (typeof elegido.md === 'string') { mostrarMarkdown(doc, elegido.md); return; }
+    if (!elegido.ref || !NUBE.db) { doc.replaceChildren(h('p', { clase: 'vacio', texto: 'Este informe no está disponible.' })); return; }
+    const pedido = refDe(p, elegido);
+    const version = vista.version || null;
+    const ausente = () => h('p', { clase: 'vacio', texto: version ? `Este informe no existe en la versión ${version}.` : 'Este informe no está disponible.' });
+    if (cacheDocs.has(pedido)) { const c = cacheDocs.get(pedido); if (c == null) doc.replaceChildren(ausente()); else mostrarMarkdown(doc, c); return; }
+    doc.replaceChildren(h('p', { clase: 'vacio', texto: 'Cargando el informe…' }));
+    NUBE.db.collection('archivos').doc(pedido).get().then((snap) => {
+      const contenido = snap.exists ? String((snap.data() || {}).contenido ?? '') : null;
+      cacheDocs.set(pedido, contenido);
+      const zona = document.getElementById('doc');
+      if (!zona || vista.doc !== elegido.clave || (vista.version || null) !== version || !actual() || actual().slug !== p.slug) return;
+      if (contenido == null) zona.replaceChildren(ausente());
+      else mostrarMarkdown(zona, contenido);
+    }).catch(() => {
+      const zona = document.getElementById('doc');
+      if (zona) zona.replaceChildren(h('p', { clase: 'vacio', texto: 'No se pudo cargar este informe. Recarga la página en un momento.' }));
+    });
+  }
+  const ARCHIVO_A_CLAVE = {
+    '01-idea.md': 'idea', '02-consejo.md': 'consejo', '03-competencia.md': 'competencia', '04-clientes.md': 'clientes',
+    '05-precio.md': 'precio', '06-marca.md': 'marca', '07-marketing.md': 'marketing', '08-operaciones.md': 'operaciones',
+    '09-finanzas.md': 'finanzas', '10-lanzamiento.md': 'lanzamiento', '11-veredicto.md': 'veredicto',
+    'notas.md': 'notas', 'finanzas-resultados.md': 'finanzas-tablas', 'clientes/resultados.md': 'clientes-tablas', 'mercado.md': 'mercado',
+  };
+  function enlaceDoc(url) {
+    const limpia = String(url).replace(/^\.\//, '').split('#')[0];
+    return ARCHIVO_A_CLAVE[limpia] ? '#doc=' + ARCHIVO_A_CLAVE[limpia] : null;
+  }
+  function sinFrontmatter(md) {
+    return String(md).replace(/^\uFEFF?---[ \t]*\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, '');
+  }
+  function mostrarMarkdown(el, md) {
+    if (typeof markdownAHtml !== 'function') { el.textContent = sinFrontmatter(md); return; }
+    // markdownAHtml escapa todo el texto: lo que venga de la web se muestra, nunca se ejecuta.
+    el.innerHTML = markdownAHtml(sinFrontmatter(md), { enlace: enlaceDoc });
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="#doc="]');
+    if (!a) return;
+    e.preventDefault();
+    abrirDocumento(decodeURIComponent(a.getAttribute('href').slice(5)));
+  });
+
+  // ---------- Cambios y revalidación ----------
+  // El usuario escribe qué ha cambiado desde la última validación; la oficina rehace lo afectado y
+  // aquí se comparan las versiones hasta dar con la que funciona.
+  const recortarCorto = (t, n) => { const x = unaLinea(t); return x.length > n ? `${x.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : x; };
+  const RANGO_VEREDICTO = { NO: 0, 'VALIDAR PRIMERO': 1, 'ADELANTE CON CAMBIOS': 2, ADELANTE: 3 };
+  const FILAS_VERSION = [
+    { etiqueta: 'Nota global', valor: (r) => r.nota, fmt: (x) => `${nota(x)}/5`, sentido: 1, dif: (x) => nota(x) },
+    { etiqueta: 'Veredicto', valor: (r) => (r.veredicto in RANGO_VEREDICTO ? RANGO_VEREDICTO[r.veredicto] : null), fmt: (_, r) => (VEREDICTO[r.veredicto] || [null, r.veredicto || '—'])[1], sentido: 1 },
+    { etiqueta: 'Sale bien en', valor: (r) => r.cifras?.saleBien, fmt: (x) => pct(x), sentido: 1, dif: (x) => `${numero(x * 100)} p.` },
+    { etiqueta: 'Te faltan', valor: (r) => r.cifras?.faltan, fmt: (x, r) => dinero(x, r.cifras?.moneda), sentido: -1, dif: (x, r) => dinero(x, r.cifras?.moneda) },
+    { etiqueta: 'Inversión inicial', valor: (r) => r.cifras?.inversion, fmt: (x, r) => dinero(x, r.cifras?.moneda), sentido: -1, dif: (x, r) => dinero(x, r.cifras?.moneda) },
+    { etiqueta: 'Punto de equilibrio', valor: (r) => (r.cifras?.cuentas === 'suscripcion' ? r.cifras?.equilibrioMes : r.cifras?.equilibrioDia), fmt: (x, r) => (r.cifras?.cuentas === 'suscripcion' ? `${numero(x)} activos` : `${numero(x, 1)} al día`), sentido: -1, dif: (x, r) => numero(x, r.cifras?.cuentas === 'suscripcion' ? 0 : 1), nulo: 'Imposible' },
+    { etiqueta: 'Primer mes con beneficio', valor: (r) => r.cifras?.mesPositivo, fmt: (x) => `Mes ${numero(x)}`, sentido: -1, dif: (x) => `${numero(x)} ${x === 1 ? 'mes' : 'meses'}`, nulo: 'No llega' },
+    { etiqueta: 'Compra realista', valor: (r) => r.cifras?.compraRealista, fmt: (x) => pct(x), sentido: 1, dif: (x) => `${numero(x * 100)} p.` },
+    { etiqueta: 'Repetirían cada mes', valor: (r) => r.cifras?.repetirian, fmt: (x) => pct(x), sentido: 1, dif: (x) => `${numero(x * 100)} p.` },
+    { etiqueta: 'Compradores en 12 meses', valor: (r) => r.cifras?.compradores12, fmt: (x) => numero(x), sentido: 1, dif: (x) => numero(x) },
+    { etiqueta: 'Cuentas con fundamento', valor: (r) => (r.cifras?.fundado == null ? null : r.cifras.fundado ? 1 : 0), fmt: (x) => (x ? 'Sí' : 'No'), sentido: 1 },
+    { etiqueta: 'Bloqueantes', valor: (r) => (Array.isArray(r.bloqueantes) ? r.bloqueantes.length : null), fmt: (x) => numero(x), sentido: -1, dif: (x) => numero(x) },
+  ];
+  // Valor de una celda y cómo cambia respecto a la versión anterior.
+  function celdaVersion(fila, r, previo, sinDatos) {
+    if (!r) return h('td', { clase: 'secundario', texto: sinDatos });
+    const x = fila.valor(r);
+    const texto = x == null ? (fila.nulo && r.cifras && Object.keys(r.cifras).length ? fila.nulo : '—') : fila.fmt(x, r);
+    const td = h('td', null, h('div', { texto }));
+    const y = previo ? fila.valor(previo) : undefined;
+    if (previo === null || y === undefined) return td;
+    // "No llega" o "Imposible" cuentan como lo peor posible.
+    const peor = fila.sentido > 0 ? -Infinity : Infinity;
+    const a = y == null && fila.nulo ? peor : y;
+    const b = x == null && fila.nulo ? peor : x;
+    if (a == null || b == null) return td;
+    let v = 'igual';
+    if (a !== b) v = (b - a) * fila.sentido > 0 ? 'mejor' : 'peor';
+    const finito = Number.isFinite(a) && Number.isFinite(b);
+    // Con "No llega" o "Imposible" de por medio no hay diferencia que contar: solo si mejora o empeora.
+    const delta = v === 'igual' ? 'igual' : finito ? `${b > a ? '▲' : '▼'}${fila.dif ? ` ${fila.dif(Math.abs(b - a), r)}` : ''}` : v;
+    td.append(h('div', { clase: 'delta-version', 'data-v': v, title: v === 'igual' ? 'Igual que la versión anterior' : v === 'mejor' ? 'Mejor que la versión anterior' : 'Peor que la versión anterior' },
+      v === 'igual' ? null : icono(v === 'mejor' ? 'bueno' : 'critico', 11), h('span', { texto: delta }), h('span', { clase: 'oculto', texto: v === 'igual' || !finito ? '' : ` (${v})` })));
+    return td;
+  }
+  function tablaVersiones(p, versiones) {
+    const nombres = Object.fromEntries((p.fases || []).map((f) => [f.id, f.nombre]));
+    const notas = versiones.map((v) => (v.resumen ? v.resumen.nota : null));
+    const maxNota = Math.max(...notas.filter((x) => x != null));
+    const mejor = notas.filter((x) => x === maxNota).length === 1 ? notas.indexOf(maxNota) : -1;
+    const cab = h('tr', null, h('th', { scope: 'col', texto: '' }), versiones.map((v, i) => h('th', { scope: 'col' },
+      h('div', { texto: `Versión ${v.n}${i === versiones.length - 1 ? ' (actual)' : ''}` }),
+      h('div', { clase: 'secundario', texto: [v.fecha, v.modo === 'completo' ? 'completo' : v.modo === 'rapido' ? 'rápido' : null].filter(Boolean).join(' · ') }),
+      i === mejor && versiones.length > 1 ? h('div', { clase: 'mejor-version', texto: 'Mejor nota' }) : null,
+    )));
+    const filaCambios = h('tr', null, h('th', { scope: 'row', texto: 'Qué cambió' }), versiones.map((v, i) => {
+      if (i === 0 && !v.cambios) return h('td', { clase: 'secundario', texto: 'Validación inicial' });
+      const corto = v.resumenCambios || (v.cambios ? recortarCorto(v.cambios, 140) : '—');
+      const td = h('td', { clase: 'cambios-version' }, h('div', { texto: corto }));
+      if (v.mejora) td.prepend(h('div', { clase: 'rv-mejora' }, h('b', { texto: `Plan de mejora, ronda ${v.mejora.ronda}` }), v.mejora.camino ? ` · ${v.mejora.camino}` : ''));
+      if (v.rehechas && v.rehechas.length) td.append(h('div', { clase: 'secundario', texto: `Rehechos: ${v.rehechas.map((id) => nombres[id] || id).join(', ')}` }));
+      if (v.adjuntos && v.adjuntos.length) td.append(h('div', { clase: 'secundario', texto: `Con ${v.adjuntos.length === 1 ? 'el archivo' : 'los archivos'} ${v.adjuntos.map((a) => `${a.nombre} (${numero(a.caracteres)} caracteres)`).join(', ')}` }));
+      if (v.cambios && v.cambios !== corto) td.title = v.cambios;
+      // Lo que pasaste, entero, para comprobar que no se ha perdido nada.
+      if (v.archivoCambios && !LOCAL && puedeDescargar()) {
+        const estado = h('span', { clase: 'estado-descarga', role: 'status', 'aria-live': 'polite' });
+        const b = h('button', { clase: 'enlace-boton', type: 'button', texto: v.caracteres ? `Descargar lo que pasaste (${numero(v.caracteres)} caracteres)` : 'Descargar lo que pasaste (.md)' });
+        b.addEventListener('click', () => descargarCambios(p, v, b, estado));
+        td.append(h('div', { clase: 'rv-descargar' }, b, estado));
+      }
+      return td;
+    }));
+    const sinDatos = (v) => (v.enMarcha ? 'En marcha…' : '—');
+    const filas = FILAS_VERSION.map((fila) => h('tr', null, h('th', { scope: 'row', texto: fila.etiqueta }), versiones.map((v, i) => celdaVersion(fila, v.resumen, i ? versiones[i - 1].resumen : null, sinDatos(v)))));
+    const tabla = h('div', { clase: 'tabla-versiones' }, h('table', null, h('thead', null, cab), h('tbody', null, filaCambios, filas)));
+    // Nota de cada fase, plegada.
+    const ids = (p.fases || []).filter((f) => f.id !== 'idea').map((f) => f.id);
+    const filasFases = ids.map((id) => {
+      const fila = { etiqueta: nombres[id] || id, valor: (r) => r.fases?.[id]?.nota ?? null, fmt: (x) => `${nota(x)}/5`, sentido: 1, dif: (x) => nota(x) };
+      return h('tr', null, h('th', { scope: 'row', texto: fila.etiqueta }), versiones.map((v, i) => celdaVersion(fila, v.resumen, i ? versiones[i - 1].resumen : null, sinDatos(v))));
+    });
+    const plegable = h('details', { clase: 'fases-versiones' }, h('summary', { texto: 'Nota de cada fase en cada versión' }),
+      h('div', { clase: 'tabla-versiones' }, h('table', null, h('tbody', null, filasFases))));
+    return h('div', null, tabla, plegable,
+      h('p', { clase: 'subtitulo', style: 'margin-top:10px', texto: `Cada versión guarda sus informes. Las entrevistas son simuladas: con 30 personas, cambios de menos de 10 puntos en la compra realista pueden ser azar (con 100, de menos de 5).` }));
+  }
+  function modoPorDefecto(p, versiones) {
+    const ultima = versiones && versiones.length ? versiones[versiones.length - 1].modo : null;
+    if (ultima) return ultima;
+    return p.clientes && p.clientes.n >= 100 ? 'completo' : 'rapido';
+  }
+  const leerBorrador = (slug) => { try { return localStorage.getItem(`revalidar:${slug}`) || ''; } catch { return ''; } };
+  const guardarBorrador = (slug, t) => { try { if (t) localStorage.setItem(`revalidar:${slug}`, t); else localStorage.removeItem(`revalidar:${slug}`); } catch {} };
+  // Los archivos adjuntos a los cambios: en memoria mientras la página esté abierta (así no se pierden
+  // si el panel se vuelve a pintar). El módulo que los lee se carga al hacer falta.
+  const ADJUNTOS_RV = new Map();
+  let moduloAdjuntos = null;
+  const cargarAdjuntos = () => (moduloAdjuntos ||= import('./oficina/adjuntos.mjs').catch((e) => { moduloAdjuntos = null; throw e; }));
+  function tarjetaRevalidar(p) {
+    const versiones = Array.isArray(p.versiones) && p.versiones.length ? p.versiones : null;
+    // En marcha mientras falte el veredicto de la versión nueva (en la oficina o en el chat).
+    const enMarcha = Boolean(versiones && versiones[versiones.length - 1].enMarcha && !p.veredictoFinal);
+    const t = tarjeta('Cambios y revalidación', LOCAL
+      ? 'Las versiones de este proyecto, para ver si los cambios lo mejoran.'
+      : 'Escribe qué has cambiado desde la última validación o adjunta un archivo .md con los cambios: llega entero, sin límite de tamaño. La oficina rehace solo lo que afecta a esos cambios y compara las versiones.', 'c12 revalidar');
+    if (versiones && versiones.length > 1) t.append(tablaVersiones(p, versiones));
+    if (LOCAL) {
+      t.append(h('p', { clase: 'secundario', style: 'margin:12px 0 0', texto: `Para revalidarlo, escribe los cambios dentro de este proyecto en el panel publicado, o dile a Claude en el chat: «revalida ${p.nombre} con estos cambios: …».` }));
+      return t;
+    }
+    if (enMarcha) {
+      t.append(h('p', { style: 'margin:12px 0 0' }, h('b', { texto: `La versión ${versiones[versiones.length - 1].n} está en marcha. ` }), 'Cuando termine el veredicto, aquí verás la comparación. Si se quedó parada en la oficina, puedes continuarla allí. ',
+        h('button', { clase: 'boton', type: 'button', texto: 'Ver la oficina', onclick: () => mostrarApp('oficina') })));
+      return t;
+    }
+    if (!p.veredictoFinal) {
+      t.append(h('p', { clase: 'secundario', style: 'margin:12px 0 0', texto: 'Cuando la validación tenga veredicto, podrás escribir aquí tus cambios y revalidarla.' }));
+      return t;
+    }
+    const n = versiones ? versiones[versiones.length - 1].n : 1;
+    // Sin límite: lo escrito y los archivos adjuntos llegan enteros a la oficina.
+    const area = h('textarea', { id: 'rv-cambios', rows: '4', 'aria-label': 'Qué has cambiado', placeholder: 'Ej.: He bajado la caja a 12 €, abriré solo de jueves a domingo y he encontrado un local de 35 m² por 1.200 € al mes que ya tiene salida de humos.' });
+    area.value = leerBorrador(p.slug);
+    const contador = h('p', { clase: 'rv-contador', 'aria-live': 'polite' });
+    const zonaAdjuntos = h('div', { clase: 'rv-adjuntos' });
+    const msg = h('p', { clase: 'rv-mensaje', role: 'alert', hidden: true });
+    let adjuntos = null;
+    let resumir = null;
+    const contar = () => {
+      const escritos = area.value.trim().length;
+      const archivos = adjuntos ? adjuntos.cuantos() : 0;
+      contador.textContent = resumir
+        ? resumir({ escritos, archivos, enArchivos: adjuntos ? adjuntos.caracteres() : 0 }).linea
+        : `${numero(escritos)} caracteres escritos`;
+      contador.dataset.lleno = 'no';
+    };
+    contar();
+    area.addEventListener('input', () => { guardarBorrador(p.slug, area.value); contar(); msg.hidden = true; });
+    const modo = modoPorDefecto(p, versiones);
+    const radio = (valor, titulo, texto) => h('label', { clase: 'rv-modo' }, h('input', { type: 'radio', name: 'rv-modo', value: valor, checked: modo === valor }), h('span', null, h('b', { texto: titulo }), ' ', h('span', { clase: 'secundario', texto })));
+    const boton = h('button', { clase: 'boton boton-primario', type: 'button', texto: 'Revalidar con estos cambios' });
+    const error = (texto) => { msg.textContent = texto; msg.hidden = false; };
+    boton.addEventListener('click', async () => {
+      const texto = area.value.trim();
+      const archivos = adjuntos ? adjuntos.archivos() : [];
+      if (texto.length < 10 && !archivos.length) return error('Cuenta qué has cambiado con un poco más de detalle (precio, local, público, canal, equipo, dinero…) o adjunta un archivo .md con los cambios.');
+      msg.hidden = true;
+      boton.disabled = true;
+      const elegido = t.querySelector('input[name="rv-modo"]:checked')?.value || modo;
+      try {
+        mostrarApp('oficina');
+        const api = await esperarOficina();
+        if (!api || typeof api.revalidar !== 'function') throw new Error('No se pudo abrir la oficina. Recarga la página y vuelve a probar.');
+        const r = await api.revalidar({ slug: p.slug, cambios: texto, adjuntos: archivos, modo: elegido, nombre: p.nombre });
+        if (r && r.error) throw new Error(r.error);
+        guardarBorrador(p.slug, '');
+        ADJUNTOS_RV.delete(p.slug);
+      } catch (e) {
+        mostrarApp('proyectos');
+        const zona = document.querySelector('.revalidar .rv-mensaje');
+        if (zona) { zona.textContent = e.message || String(e); zona.hidden = false; }
+      } finally {
+        boton.disabled = false;
+      }
+    });
+    // Las cifras que Finanzas no pudo comprobar en la web: con las reales (un presupuesto, una tarifa),
+    // las cuentas pasan a tener fundamento.
+    const faltan = (p.comprobacion && Array.isArray(p.comprobacion.porVerificar)) ? p.comprobacion.porVerificar : [];
+    let cajaFaltan = null;
+    if (faltan.length) {
+      const hueco = (x) => (/^tanto/.test(x.unidad) ? '___ %' : `___ ${String(x.unidad || '').replace(/^EUR\b/, '€')}`.trim());
+      const escribir = h('button', { clase: 'boton', type: 'button', texto: 'Escribir los datos reales que tengas' });
+      escribir.addEventListener('click', () => {
+        const lineas = ['Datos reales que he conseguido (presupuestos, tarifas o contratos):', ...faltan.map((x) => `- ${x.concepto}: ${hueco(x)} (de quién: ___)`)];
+        area.value = `${area.value.trim() ? `${area.value.trim()}\n\n` : ''}${lineas.join('\n')}`;
+        guardarBorrador(p.slug, area.value);
+        contar();
+        area.focus();
+        const primera = area.value.indexOf('___');
+        if (primera >= 0) area.setSelectionRange(primera, primera + 3);
+      });
+      cajaFaltan = h('div', { clase: 'rv-faltan' },
+        h('p', null, h('b', { texto: `Faltan ${faltan.length === 1 ? '1 cifra' : `${faltan.length} cifras`} de las cuentas por comprobar. ` }), 'Finanzas las buscó en la web y no encontró una página que las diga, así que las cuentas no tienen fundamento en ellas. Si consigues las reales (un presupuesto, una tarifa, un contrato), escríbelas aquí y revalida: valen como dato tuyo.'),
+        h('ul', null, ...faltan.slice(0, 6).map((x) => h('li', null, h('span', { texto: x.concepto }), h('span', { clase: 'secundario', texto: `${x.valor != null ? ` · ahora ${/^tanto/.test(x.unidad) ? `${numero(x.valor * 100, 1)} %` : `${numero(x.valor, x.valor % 1 ? 2 : 0)} ${String(x.unidad || '').replace(/^EUR\b/, '€').replace(/^USD\b/, '$').replace(/^GBP\b/, '£')}`.trim()}` : ''}${x.pedirA ? ` · pide presupuesto a ${x.pedirA}` : ''}` })))),
+        faltan.length > 6 ? h('p', { clase: 'secundario', texto: `Y ${faltan.length - 6} más: están todas en el informe «Comprobación de cifras».` }) : null,
+        escribir,
+      );
+    }
+    t.append(
+      h('div', { clase: 'rv-form' },
+        cajaFaltan,
+        h('label', { clase: 'rv-etiqueta', for: 'rv-cambios', texto: `¿Qué has cambiado desde la versión ${n}?` }),
+        area,
+        zonaAdjuntos,
+        contador,
+        h('div', { clase: 'rv-modos', role: 'radiogroup', 'aria-label': 'Modo' },
+          radio('rapido', 'Rápido', '30 entrevistas y 100.000 personas simuladas'),
+          radio('completo', 'Completo', '100 entrevistas y 500.000 personas simuladas'),
+        ),
+        msg,
+        h('div', { clase: 'rv-enviar' },
+          h('p', { clase: 'secundario', texto: `La versión ${n} queda guardada para comparar. Recepción decide qué departamentos rehacen su trabajo y el resto se queda igual. Tarda unos minutos y usa tu plan de Claude. ${versiones && versiones.length > 1 ? '' : 'Usa el mismo modo que la vez anterior para comparar mejor.'}`.trim() }),
+          boton,
+        ),
+      ),
+    );
+    cargarAdjuntos().then((m) => {
+      adjuntos = m.crearAdjuntos({
+        h,
+        id: 'rv-archivo',
+        zona: t.querySelector('.rv-form'),
+        texto: 'Adjuntar archivo .md',
+        iniciales: ADJUNTOS_RV.get(p.slug) || [],
+        alCambiar: (lista) => {
+          if (lista.length) ADJUNTOS_RV.set(p.slug, lista);
+          else ADJUNTOS_RV.delete(p.slug);
+          if (lista.length) msg.hidden = true;
+          contar();
+        },
+      });
+      resumir = (x) => m.resumenEnvio(x);
+      zonaAdjuntos.replaceChildren(adjuntos.caja);
+      contar();
+    }).catch(() => {
+      zonaAdjuntos.replaceChildren(h('p', { clase: 'secundario', texto: 'No se ha podido cargar lo de adjuntar archivos: recarga la página. Puedes pegar el texto aquí arriba, sin límite.' }));
+    });
+    return t;
+  }
+
+  // ---------- Llevarla a 4,5 o más (plan de mejora) ----------
+  // Dirección diseña la mejor versión del negocio y la oficina la revalida entera, hasta 3 rondas.
+  const CAMINOS_MJ = [
+    ['mejor', 'La mejor opción', 'la oficina elige: arreglarla, hacerla pequeña y simple o girarla'],
+    ['arreglar', 'Arreglar la idea', 'la misma idea, cambiando lo que falla'],
+    ['simple', 'Pequeña y simple que dé dinero', 'poco coste fijo, poco riesgo y caja desde el principio'],
+  ];
+  const TIPO_MJ = { arreglar: 'arreglar la idea', simple: 'pequeño y simple', giro: 'giro' };
+  // Abre un informe en la tarjeta de informes (en la versión actual: el plan de mejora no se guarda en las versiones).
+  function abrirInforme(clave) {
+    const p = actual();
+    if (!p || !(p.documentos || []).some((d) => d.clave === clave)) return;
+    if (vista.version) {
+      vista.version = null;
+      const sel = document.getElementById('doc-version');
+      if (sel) sel.value = '';
+    }
+    abrirDocumento(clave);
+  }
+  function tarjetaMejorar(p) {
+    const versiones = Array.isArray(p.versiones) && p.versiones.length ? p.versiones : null;
+    const enMarcha = Boolean(versiones && versiones[versiones.length - 1].enMarcha && !p.veredictoFinal);
+    const mj = p.mejora || null;
+    const objetivo = mj ? mj.objetivo : 4.5;
+    const nota = p.nota;
+    const fmt = (x) => (x == null ? '…' : numero(x, 1));
+    const t = tarjeta('Llevarla a 4,5 o más', 'Un taller con los mismos departamentos y el mismo rigor: los que más nota pierden dicen qué les haría falta para un 4,5 y qué solo se cierra con pruebas reales; Espionaje busca en la web negocios que ya ganan dinero con cada alternativa; Dirección diseña tres caminos; la oficina los prueba con las mismas personas simuladas, el mismo mercado y la misma calculadora que ponen la nota, frente a lo de ahora; el consejo intenta tumbarlos y Dirección elige. Solo se revalida un camino que en esa prueba deje el negocio mejor; si ninguno lo hace, el proyecto no se toca. La nota la ponen los departamentos, no el plan.', 'c12 mejorar');
+    // Las mejoras probadas en proyectos nuevos (el original no se toca).
+    const ramas = ramasDe(p);
+    if (ramas.length) {
+      t.append(h('div', { clase: 'mj-ramas' },
+        h('p', null, h('b', { texto: ramas.length === 1 ? 'Mejora probada en un proyecto nuevo' : `${ramas.length} mejoras probadas en proyectos nuevos` }), ' (este proyecto no se ha tocado):'),
+        h('ul', null, ...ramas.map((q) => h('li', null,
+          h('button', { clase: 'enlace-boton', type: 'button', texto: q.nombre, onclick: () => irAProyecto(q.slug) }),
+          h('span', { clase: 'mj-notas num', texto: ` · ${fmt(q.nota)}/5${q.veredicto ? ` · ${q.veredicto}` : ''}${q.mejora?.estado === 'en_marcha' ? ' · en marcha' : ''}` }),
+        ))),
+      ));
+    }
+    // Lo que ya se ha hecho en este proyecto
+    if (mj && mj.rondas.length) {
+      const ultima = mj.rondas[mj.rondas.length - 1];
+      const estado = mj.estado === 'conseguido'
+        ? `Llegó a ${fmt(ultima.despues)} en la versión ${ultima.version}${ultima.veredictoDespues ? ` (${ultima.veredictoDespues})` : ''}.`
+        : mj.estado === 'sin_llegar'
+          ? mj.motivo === 'ninguno'
+            ? `En la ronda ${ultima.ronda}, ningún camino mejoraba lo de ahora en la prueba con los simuladores: no se ha revalidado y el proyecto se queda como estaba (${fmt(ultima.antes)}).`
+            : mj.motivo === 'techo'
+            ? `Se paró en la ronda ${ultima.ronda}: sobre el papel no da más (techo estimado ${fmt(ultima.techo)}). Lo que falta solo se cierra con pruebas reales.${mj.mejor ? ` La mejor es la versión ${mj.mejor.version} (${fmt(mj.mejor.nota)}).` : ''}`
+            : `No llegó a ${numero(objetivo, 1)} en ${mj.rondas.length} ${mj.rondas.length === 1 ? 'ronda' : 'rondas'}.${mj.mejor ? ` La mejor es la versión ${mj.mejor.version} (${fmt(mj.mejor.nota)}).` : ''}`
+          : ultima.despues == null ? `La ronda ${ultima.ronda} de ${mj.rondasMax} está a medias.` : `Va por la ronda ${ultima.ronda} de ${mj.rondasMax}.`;
+      // La prueba con los simuladores de cada ronda: lo que deja el camino elegido frente a lo de ahora.
+      const prueba = (r) => {
+        if (!r.revalidada) return r.probados.length ? `Probados: ${r.probados.map((c) => `«${c.nombre}»`).join(', ')}. Ninguno dejaba el negocio mejor que ahora.` : '';
+        if (r.prueba && r.prueba.actual != null && r.prueba.elegido != null) return `En la prueba con los simuladores, resultado del año 1: ${dinero(r.prueba.elegido, (p.finanzas && p.finanzas.moneda) || 'EUR')} frente a ${dinero(r.prueba.actual, (p.finanzas && p.finanzas.moneda) || 'EUR')} con lo de ahora.`;
+        return '';
+      };
+      const lista = h('ol', { clase: 'mj-rondas' }, ...mj.rondas.map((r) => h('li', null,
+        h('span', { clase: 'mj-camino', texto: r.revalidada ? `${r.camino || '—'}${r.tipo && TIPO_MJ[r.tipo] ? ` (${TIPO_MJ[r.tipo]})` : ''}` : 'Ningún camino mejoraba lo de ahora' }),
+        h('span', { clase: 'mj-notas num', texto: r.revalidada ? `${fmt(r.antes)} → ${fmt(r.despues)}${r.version ? ` · versión ${r.version}` : ''}${r.techo != null ? ` · techo sobre el papel ${fmt(r.techo)}` : ''}${r.despues != null && r.antes != null && r.despues < r.antes - 0.05 ? ' · bajó' : ''}` : `${fmt(r.antes)} · sin revalidar` }),
+        prueba(r) ? h('span', { clase: 'mj-prueba', texto: prueba(r) }) : null,
+      )));
+      const tu = mj.estado !== 'conseguido' && ultima.tuParte && ultima.tuParte.length
+        ? [h('p', { style: 'margin:8px 0 0' }, h('b', { texto: 'Lo que tienes que hacer tú (pruebas reales):' })),
+          h('ul', { clase: 'mj-tu' }, ...ultima.tuParte.map((x) => h('li', { texto: `${x.accion}${[x.coste, x.plazo].filter(Boolean).length ? ` (${[x.coste, x.plazo].filter(Boolean).join(', ')})` : ''}${x.resultado ? `. Hace falta: ${x.resultado}` : ''}` })))]
+        : [];
+      const ver = h('button', { clase: 'enlace-boton', type: 'button', texto: 'Ver el plan entero', onclick: () => abrirInforme('mejora') });
+      t.append(h('div', { clase: 'mj-estado', 'data-estado': mj.estado }, h('p', null, h('b', { texto: estado })), lista, ...tu, ver));
+    }
+    if (LOCAL) {
+      t.append(h('p', { clase: 'secundario', style: 'margin:12px 0 0', texto: `Para mejorarla, ábrela en el panel publicado o dile a Claude en el chat: «lleva ${p.nombre} a 4,5».` }));
+      return t;
+    }
+    if (enMarcha) {
+      t.append(h('p', { style: 'margin:12px 0 0' }, h('b', { texto: 'Hay una versión en marcha. ' }), 'Cuando termine, aquí podrás seguir. ', h('button', { clase: 'boton', type: 'button', texto: 'Ver la oficina', onclick: () => mostrarApp('oficina') })));
+      return t;
+    }
+    if (!p.veredictoFinal) return t;
+    const msg = h('p', { clase: 'rv-mensaje', role: 'alert', hidden: true });
+    const lanzar = async (opciones, boton) => {
+      msg.hidden = true;
+      boton.disabled = true;
+      try {
+        mostrarApp('oficina');
+        const api = await esperarOficina();
+        if (!api || typeof api.mejorar !== 'function') throw new Error('No se pudo abrir la oficina. Recarga la página y vuelve a probar.');
+        const r = await api.mejorar({ slug: p.slug, nombre: p.nombre, ...opciones });
+        if (r && r.error) throw new Error(r.error);
+      } catch (e) {
+        mostrarApp('proyectos');
+        const zona = document.querySelector('.mejorar .rv-mensaje');
+        if (zona) { zona.textContent = e.message || String(e); zona.hidden = false; }
+      } finally {
+        boton.disabled = false;
+      }
+    };
+    // Una mejora que se quedó a medias (la página se cerró entre rondas) se puede seguir.
+    if (mj && mj.estado === 'en_marcha' && mj.cadena) {
+      const ultima = mj.rondas[mj.rondas.length - 1];
+      const ronda = ultima.despues == null ? ultima.ronda : ultima.ronda + 1;
+      if (ronda <= mj.rondasMax) {
+        const seguir = h('button', { clase: 'boton boton-primario', type: 'button', texto: `Seguir con la ronda ${ronda} de ${mj.rondasMax}` });
+        seguir.addEventListener('click', () => lanzar({ rondas: mj.rondasMax, camino: mj.camino, limites: mj.limites, modo: modoPorDefecto(p, versiones), ronda, cadena: mj.cadena, destino: 'mismo', origen: p.origen || null }, seguir));
+        t.append(h('div', { clase: 'rv-enviar', style: 'margin-top:12px' }, h('p', { clase: 'secundario', texto: 'La mejora se quedó a medias: sigue donde lo dejó, con lo aprendido en las rondas anteriores.' }), seguir), msg);
+        return t;
+      }
+    }
+    const modo = modoPorDefecto(p, versiones);
+    const radio = (nombre, valor, titulo, texto, marcado) => h('label', { clase: 'rv-modo' }, h('input', { type: 'radio', name: nombre, value: valor, checked: marcado }), h('span', null, h('b', { texto: titulo }), ' ', h('span', { clase: 'secundario', texto })));
+    const limites = h('textarea', { id: 'mj-limites', rows: '2', 'aria-label': 'Lo que no se puede tocar', placeholder: 'Opcional. Ej.: no puedo poner más de 2.000 €; solo fines de semana; tiene que seguir siendo online.' });
+    const rondas = h('select', { id: 'mj-rondas', 'aria-label': 'Rondas como mucho' },
+      h('option', { value: '1', texto: '1 ronda' }), h('option', { value: '2', texto: '2 rondas', selected: true }), h('option', { value: '3', texto: '3 rondas' }));
+    const boton = h('button', { clase: 'boton boton-primario', type: 'button', texto: nota != null && nota >= objetivo ? 'Buscar una versión aún mejor' : 'Buscar la mejor versión' });
+    boton.addEventListener('click', () => {
+      const camino = t.querySelector('input[name="mj-camino"]:checked')?.value || 'mejor';
+      const destino = t.querySelector('input[name="mj-destino"]:checked')?.value || 'nuevo';
+      const elegido = t.querySelector('input[name="mj-modo"]:checked')?.value || modo;
+      lanzar({ rondas: Number(rondas.value) || 2, camino, destino, limites: limites.value.trim(), modo: elegido }, boton);
+    });
+    t.append(
+      h('div', { clase: 'rv-form' },
+        nota != null && nota >= objetivo ? h('p', { clase: 'secundario', style: 'margin:0', texto: `Ya tiene un ${numero(nota, 1)}: puedes buscar una versión que gane más dinero o sea más simple.` }) : null,
+        h('p', { clase: 'rv-etiqueta', texto: 'Qué buscar' }),
+        h('div', { clase: 'rv-modos', role: 'radiogroup', 'aria-label': 'Qué buscar' }, ...CAMINOS_MJ.map(([v, titulo, texto], i) => radio('mj-camino', v, titulo, texto, i === 0))),
+        h('p', { clase: 'rv-etiqueta', texto: 'Dónde' }),
+        h('div', { clase: 'rv-modos', role: 'radiogroup', 'aria-label': 'Dónde' },
+          radio('mj-destino', 'nuevo', 'En un proyecto nuevo', `si algún camino mejora lo de ahora, se revalida en una copia con su propio nombre; «${p.nombre}» se queda tal cual, con su nota, y puedes probar varias opciones`, true),
+          radio('mj-destino', 'mismo', 'En este proyecto', 'como una versión nueva de este mismo proyecto (las anteriores quedan guardadas para comparar)', false),
+        ),
+        h('label', { clase: 'rv-etiqueta', for: 'mj-limites', texto: 'Lo que no se puede tocar' }),
+        limites,
+        h('div', { clase: 'mj-fila' },
+          h('label', { clase: 'rv-etiqueta', for: 'mj-rondas', texto: 'Rondas como mucho' }),
+          rondas,
+        ),
+        h('div', { clase: 'rv-modos', role: 'radiogroup', 'aria-label': 'Modo' },
+          radio('mj-modo', 'rapido', 'Rápido', '30 entrevistas y 100.000 personas simuladas', modo === 'rapido'),
+          radio('mj-modo', 'completo', 'Completo', '100 entrevistas y 500.000 personas simuladas', modo === 'completo'),
+        ),
+        msg,
+        h('div', { clase: 'rv-enviar' },
+          h('p', { clase: 'secundario', texto: `Cada ronda es el taller (unas 12 consultas a Claude, con la prueba de cada camino) y, si algún camino mejora lo de ahora, una revalidación de casi todo el proyecto: tarda y gasta tu plan de Claude. Si ningún camino mejora en la prueba, para sin tocar nada. Si una ronda llega a ${numero(objetivo, 1)}, para; si dos seguidas no suben la nota, o Dirección ve que sobre el papel no da más, también, y te dice qué pruebas reales faltan. Cada ronda revalidada queda como una versión para comparar.` }),
+          boton,
+        ),
+      ),
+    );
+    return t;
+  }
+
+  // ---------- Descargar la validación en Markdown (.md) ----------
+  // En el panel publicado la descarga pasa por Claude, que pide confirmación; en panel.html es directa.
+  const puedeDescargar = () => LOCAL || Boolean(NUBE.descargas);
+  const unaLinea = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
+  const anclaDe = (d) => `v-${d.numero ? `${d.numero}-` : ''}${d.clave}`;
+  const archivoDe = (p, d) => `${p.slug}-${d.numero ? `${d.numero}-` : ''}${d.clave}.md`;
+  function fechaDeHoy() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function iconoDescarga() {
+    const svg = s('svg', { width: 14, height: 14, viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+    svg.append(s('path', { d: 'M8 2.2v8.2M4.8 7.2 8 10.4l3.2-3.2M2.6 11.4v1.4c0 .6.4 1 1 1h8.8c.6 0 1-.4 1-1v-1.4', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    return svg;
+  }
+  // El texto de un informe: en panel.html va dentro; en el publicado se lee de la base de datos.
+  function textoDe(d, ref = d.ref) {
+    if (typeof d.md === 'string' && ref === d.ref) return Promise.resolve(d.md);
+    if (ref && cacheDocs.has(ref)) return Promise.resolve(cacheDocs.get(ref));
+    if (!ref || !NUBE.db) return Promise.resolve(null);
+    return NUBE.db.collection('archivos').doc(ref).get().then((snap) => {
+      const contenido = snap.exists ? String((snap.data() || {}).contenido ?? '') : null;
+      cacheDocs.set(ref, contenido);
+      return contenido;
+    });
+  }
+  // El documento de un informe en una versión guardada (versiones/v1/...), o el de ahora.
+  function refDe(p, d) {
+    if (!vista.version || !d.ref) return d.ref;
+    const v = (p.versiones || []).find((x) => x.n === vista.version && x.archivos);
+    if (!v) return d.ref;
+    return `${p.slug}--${v.archivos.split('/').filter(Boolean).join('~')}~${d.ref.slice(p.slug.length + 2)}`;
+  }
+  function selectorVersion(p) {
+    const guardadas = !LOCAL && Array.isArray(p.versiones) ? p.versiones.filter((v) => v.archivos) : [];
+    if (!guardadas.length) return null;
+    const sel = h('select', { id: 'doc-version', 'aria-label': 'Versión de los informes' },
+      h('option', { value: '', texto: `Versión ${p.version || guardadas.length + 1} (actual)` }),
+      [...guardadas].reverse().map((v) => h('option', { value: String(v.n), texto: `Versión ${v.n}${v.fecha ? ` · ${v.fecha}` : ''}` })));
+    sel.value = vista.version ? String(vista.version) : '';
+    sel.addEventListener('change', () => { vista.version = sel.value ? Number(sel.value) : null; pintarDocumento(); });
+    return h('label', { clase: 'doc-version' }, sel);
+  }
+  // Los enlaces a otro informe del mismo archivo ("finanzas-resultados.md") pasan a ser enlaces internos.
+  function enlacesInternos(md, anclas) {
+    return md.replace(/\]\(\s*<?([^)\s>]+)>?(\s+"[^"]*")?\s*\)/g, (todo, url, titulo) => {
+      const clave = ARCHIVO_A_CLAVE[String(url).replace(/^\.\//, '').split('#')[0]];
+      return clave && anclas[clave] ? `](#${anclas[clave]}${titulo || ''})` : todo;
+    });
+  }
+  // Toda la validación en un solo archivo: ficha, índice y los informes de cada fase con sus anexos.
+  async function validacionMd(p) {
+    const docs = p.documentos || [];
+    const textos = await Promise.all(docs.map((d) => textoDe(d).catch(() => null)));
+    const anclas = Object.fromEntries(docs.map((d) => [d.clave, anclaDe(d)]));
+    const fases = Object.fromEntries((p.fases || []).map((f) => [f.id, f]));
+    const si = situacion(p);
+    const TIPO = { fisico: 'Negocio físico', online: 'Negocio online', mixto: 'Negocio físico y online' };
+    const veredicto = si.tipo === 'curso'
+      ? `En curso (${si.hechas} de ${si.total} fases)`
+      : `${(VEREDICTO[p.veredicto] || [null, p.veredicto || 'Sin veredicto'])[1]}${si.tipo === 'sugerido' ? ' (sugerido por las reglas, falta el veredicto)' : ''}`;
+    const notaDe = (f) => (f && f.nota != null ? `${nota(f.nota)}/5${f.semaforo ? ` (${f.semaforo})` : ''}` : '');
+    const L = [`# Validación: ${unaLinea(p.nombre)}`, ''];
+    L.push(`- **Veredicto:** ${veredicto} · **nota global:** ${nota(p.nota)}/5`);
+    if (p.tipo && TIPO[p.tipo]) L.push(`- **Tipo:** ${TIPO[p.tipo]}${p.modelo === 'suscripcion' ? ' · con suscripción' : ''}`);
+    L.push(`- **Fases hechas:** ${si.hechas} de ${si.total}`);
+    L.push(`- **Actualizado:** ${p.actualizado || '—'} · **descargado:** ${fechaDeHoy()}`);
+    if (p.resumen) L.push('', `> ${unaLinea(p.resumen)}`);
+    L.push(...numerosMd(p));
+    if (p.bloqueantes && p.bloqueantes.length) {
+      L.push('', `## ${p.veredictoFinal ? 'Lo que queda sin resolver' : 'Bloqueantes'}`, '');
+      for (const b of p.bloqueantes) L.push(`- ${unaLinea(b.texto)}${b.fase && b.fase !== 'veredicto' && fases[b.fase] ? ` *(${fases[b.fase].nombre})*` : ''}`);
+    }
+    if (Array.isArray(p.versiones) && p.versiones.length > 1) {
+      const celda = (t) => unaLinea(t).replace(/\|/g, '\\|');
+      const ver = (v) => (VEREDICTO[v] || [null, v || '—'])[1];
+      L.push('', '## Versiones', '', '| Versión | Fecha | Qué cambió | Nota | Veredicto |', '|---|---|---|---|---|');
+      p.versiones.forEach((v, i) => {
+        const r = v.resumen || {};
+        L.push(`| ${v.n}${i === p.versiones.length - 1 ? ' (actual)' : ''} | ${v.fecha || '—'} | ${celda(i === 0 && !v.cambios ? 'Validación inicial' : v.resumenCambios || v.cambios || '—')} | ${r.nota != null ? `${nota(r.nota)}/5` : '—'} | ${celda(ver(r.veredicto))} |`);
+      });
+    }
+    L.push('', '## Índice', '');
+    for (const d of docs) {
+      const extra = notaDe(fases[d.clave]);
+      L.push(`- [${d.numero ? `${d.numero} · ` : ''}${unaLinea(d.titulo)}](#${anclaDe(d)})${extra ? ` · ${extra}` : ''}`);
+    }
+    L.push('', '*Los clientes y el mercado son simulados ([SIMULADO]) y las estimaciones van marcadas [SUPUESTO]; los datos de la web llevan su enlace. No es asesoría profesional: confirma la normativa con un gestor, un abogado o la administración.*');
+    let faltan = 0;
+    docs.forEach((d, i) => {
+      const f = fases[d.clave];
+      const partes = [`${d.numero ? `${d.numero} · ` : ''}${unaLinea(d.titulo)}`];
+      if (notaDe(f)) partes.push(`nota ${notaDe(f)}`);
+      if (f && f.bloqueantes) partes.push(`${f.bloqueantes} ${f.bloqueantes === 1 ? 'bloqueante' : 'bloqueantes'}`);
+      L.push('', '---', '', `<a id="${anclaDe(d)}"></a>`, '', `*${partes.join(' · ')}*`, '');
+      const t = textos[i];
+      if (t == null) { faltan++; L.push('*(No se pudo cargar este informe.)*'); return; }
+      L.push(enlacesInternos(sinFrontmatter(t).trim(), anclas));
+    });
+    return { texto: L.join('\n') + '\n', faltan };
+  }
+  async function guardarMd(nombre, texto) {
+    if (LOCAL) {
+      const url = URL.createObjectURL(new Blob([texto], { type: 'text/markdown;charset=utf-8' }));
+      const a = h('a', { href: url, download: nombre, hidden: true });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return 'saved';
+    }
+    if (!NUBE.descargas) throw { code: 'unavailable' };
+    const r = await NUBE.descargas.save({ filename: nombre, data: texto });
+    return (r && r.status) || 'saved';
+  }
+  // Qué decir si no se guarda. Los códigos que no se conocen cuentan como "no disponible".
+  function falloDescarga(e) {
+    const code = e && e.code;
+    if (code === 'declined') return { texto: 'Descarga cancelada.' };
+    if (code === 'rate_limited') return { texto: 'Ya hay una descarga esperando tu respuesta: contéstala o vuelve a probar en un momento.' };
+    if (code === 'too_large') return { texto: 'El archivo es demasiado grande para guardarlo aquí.' };
+    if (code === 'bad_request' || code === 'transform_error') return { texto: 'No se pudo preparar el archivo. Recarga la página y vuelve a probar.' };
+    if (code === 'host_unavailable') return { texto: 'Esta app no puede guardar archivos: abre el panel en el navegador o en el ordenador para descargarlo.', ocultar: true };
+    return { texto: 'La descarga no está disponible aquí.', ocultar: true };
+  }
+  function trasFallo(e, estado) {
+    const f = falloDescarga(e);
+    if (f.ocultar && !LOCAL) {
+      NUBE.descargas = null;
+      pintarAcciones(f.texto);
+      pintarAccionDoc();
+      return;
+    }
+    estado.textContent = f.texto;
+  }
+  async function descargarValidacion(p, boton, estado) {
+    boton.disabled = true;
+    estado.textContent = 'Preparando el archivo…';
+    try {
+      const { texto, faltan } = await validacionMd(p);
+      if (!LOCAL) estado.textContent = 'Confirma la descarga…';
+      const r = await guardarMd(`${p.slug}-validacion.md`, texto);
+      estado.textContent = r === 'delivered' ? '' : faltan ? `Descargado, pero sin ${faltan} ${faltan === 1 ? 'informe que no se pudo' : 'informes que no se pudieron'} cargar. Recarga y vuelve a probar.` : 'Descargado.';
+    } catch (e) {
+      console.error(e);
+      trasFallo(e, estado);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+  // Los cambios de una versión, enteros (en la base de datos pueden ir en varias partes).
+  async function descargarCambios(p, v, boton, estado) {
+    boton.disabled = true;
+    estado.textContent = '';
+    try {
+      let t = '';
+      for (let i = 1; i < 500; i++) {
+        const ruta = i === 1 ? v.archivoCambios : v.archivoCambios.replace(/(\.[a-z]+)?$/i, (ext) => `-parte-${i}${ext || ''}`);
+        const snap = await NUBE.db.collection('archivos').doc(`${p.slug}--${ruta.split('/').join('~')}`).get();
+        if (!snap.exists) break;
+        t += String((snap.data() || {}).contenido ?? '');
+      }
+      if (!t.trim()) { estado.textContent = 'No está disponible.'; return; }
+      estado.textContent = 'Confirma la descarga…';
+      const r = await guardarMd(`${p.slug}-cambios-v${v.n}.md`, t);
+      estado.textContent = r === 'delivered' ? '' : 'Descargado.';
+    } catch (e) {
+      console.error(e);
+      trasFallo(e, estado);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+  async function descargarInforme(p, d, boton, estado) {
+    boton.disabled = true;
+    estado.textContent = '';
+    try {
+      const t = await textoDe(d, refDe(p, d));
+      if (t == null || !t.trim()) { estado.textContent = 'Este informe no está disponible.'; return; }
+      if (!LOCAL) estado.textContent = 'Confirma la descarga…';
+      const nombre = vista.version ? `${p.slug}-v${vista.version}-${d.numero ? `${d.numero}-` : ''}${d.clave}.md` : archivoDe(p, d);
+      const r = await guardarMd(nombre, t);
+      estado.textContent = r === 'delivered' ? '' : 'Descargado.';
+    } catch (e) {
+      console.error(e);
+      trasFallo(e, estado);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+  function pintarAcciones(mensaje) {
+    const zona = document.getElementById('acciones-proyecto');
+    const p = actual();
+    if (!zona || !p) return;
+    if (!puedeDescargar() || !(p.documentos || []).length) {
+      zona.replaceChildren(...(mensaje ? [h('span', { clase: 'estado-descarga', role: 'status', texto: mensaje })] : []));
+      return;
+    }
+    const estado = h('span', { clase: 'estado-descarga', role: 'status', 'aria-live': 'polite', texto: mensaje || '' });
+    const boton = h('button', { clase: 'boton con-icono', type: 'button', title: 'Todos los informes de esta validación en un solo archivo Markdown' }, iconoDescarga(), h('span', { texto: 'Descargar validación (.md)' }));
+    boton.addEventListener('click', () => descargarValidacion(p, boton, estado));
+    zona.replaceChildren(boton, estado);
+  }
+  function pintarAccionDoc() {
+    const zona = document.getElementById('doc-acciones');
+    const p = actual();
+    if (!zona || !p) return;
+    const d = (p.documentos || []).find((x) => x.clave === vista.doc);
+    if (!d || !puedeDescargar()) { zona.replaceChildren(); return; }
+    const estado = h('span', { clase: 'estado-descarga', role: 'status', 'aria-live': 'polite' });
+    const boton = h('button', { clase: 'boton con-icono', type: 'button', title: `Descargar «${d.titulo}» en Markdown` }, iconoDescarga(), h('span', { texto: 'Descargar este informe (.md)' }));
+    boton.addEventListener('click', () => descargarInforme(p, d, boton, estado));
+    zona.replaceChildren(estado, boton);
+  }
+
+  // ---------- Arranque ----------
+  function pintarTodo() {
+    pintarLista();
+    pintarProyecto();
+    pintarDocumento();
+  }
+  function actualizarSub() {
+    const sub = document.getElementById('sub');
+    const n = `${PROYECTOS.length} ${PROYECTOS.length === 1 ? 'proyecto' : 'proyectos'}`;
+    if (LOCAL) { sub.textContent = `${n} · generado el ${DATOS.generado || '—'}`; return; }
+    if (estadoNube === 'cargando') { sub.textContent = 'Cargando…'; return; }
+    const fechas = PROYECTOS.map((p) => p.actualizado).filter(Boolean).sort();
+    sub.textContent = fechas.length ? `${n} · actualizado el ${fechas[fechas.length - 1]}` : n;
+  }
+  function iniciarVista() {
+    const inicial = leerHash();
+    if (!PROYECTOS.some((p) => p.slug === vista.slug)) vista.slug = PROYECTOS.some((p) => p.slug === inicial.slug) ? inicial.slug : (PROYECTOS[0] ? PROYECTOS[0].slug : null);
+    document.getElementById('lista').hidden = !PROYECTOS.length;
+    document.body.classList.toggle('sin-lista', !PROYECTOS.length);
+    actualizarSub();
+    pintarTodo();
+  }
+  // Mismo orden que el ranking: primero los que tienen veredicto final, después los que están en curso.
+  function ordenRanking(a, b) {
+    if (Boolean(a.veredictoFinal) !== Boolean(b.veredictoFinal)) return a.veredictoFinal ? -1 : 1;
+    if (a.veredictoFinal) return (b.nota ?? -1) - (a.nota ?? -1) || String(b.actualizado).localeCompare(String(a.actualizado));
+    return String(b.actualizado).localeCompare(String(a.actualizado)) || (b.nota ?? -1) - (a.nota ?? -1);
+  }
+  function desdeNube(datos) {
+    const informes = Array.isArray(datos.informes) ? datos.informes : [];
+    return { ...datos, fases: Array.isArray(datos.fases) ? datos.fases : [], bloqueantes: Array.isArray(datos.bloqueantes) ? datos.bloqueantes : [],
+      documentos: informes.map((i) => ({ clave: String(i.clave), titulo: String(i.titulo), numero: i.numero ? String(i.numero) : null, ref: String(i.ref) })) };
+  }
+  async function conectarNube() {
+    const reloj = setTimeout(() => { if (estadoNube === 'cargando') { estadoNube = 'lento'; iniciarVista(); } }, 10000);
+    let db = null;
+    try { db = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('db') : null; } catch { db = null; }
+    if (!db) { clearTimeout(reloj); estadoNube = 'sin-acceso'; NUBE.descargas = null; avisarDb(null); iniciarVista(); return; }
+    NUBE.db = db;
+    avisarDb(db);
+    // Descargar informes pasa por Claude (capacidad "downloads"): pide confirmación al guardar.
+    Promise.resolve().then(() => window.claude.use('downloads')).catch(() => null).then((d) => {
+      NUBE.descargas = d || null;
+      pintarAcciones();
+      pintarAccionDoc();
+    });
+    db.collection('proyectos').onSnapshot((snap) => {
+      const deCache = Boolean(snap.metadata && snap.metadata.fromCache);
+      if (!deCache) clearTimeout(reloj);
+      estadoNube = deCache ? 'cache' : 'ok';
+      PROYECTOS = snap.docs.map((d) => d.data()).filter((x) => x && typeof x.slug === 'string').map(desdeNube).sort(ordenRanking);
+      cacheDocs.clear();
+      iniciarVista();
+    }, () => { clearTimeout(reloj); estadoNube = 'error'; iniciarVista(); });
+  }
+  // ---------- Oficina (solo en el panel publicado) ----------
+  // La oficina vive en módulos aparte (oficina/*.mjs, nucleo/*.mjs) que se publican junto a la página.
+  let vistaApp = 'proyectos';
+  let oficinaMontada = null;
+  let avisarDb;
+  const dbLista = new Promise((r) => { avisarDb = r; });
+  function mostrarApp(v) {
+    if (LOCAL) return;
+    vistaApp = v === 'oficina' ? 'oficina' : 'proyectos';
+    document.getElementById('cuerpo').hidden = vistaApp === 'oficina';
+    document.getElementById('oficina').hidden = vistaApp !== 'oficina';
+    for (const b of document.querySelectorAll('#vistas button')) b.setAttribute('aria-selected', String(b.dataset.vista === vistaApp));
+    try {
+      if (vistaApp === 'oficina') { if (!location.hash.startsWith('#oficina')) history.replaceState(null, '', '#oficina'); }
+      else history.replaceState(null, '', vista.slug ? '#' + vista.slug : location.pathname + location.search);
+    } catch {}
+    if (vistaApp === 'oficina') montarOficina();
+    else requestAnimationFrame(() => dibujarGraficos(true));
+  }
+  async function montarOficina() {
+    if (oficinaMontada) return;
+    const zona = document.getElementById('oficina');
+    oficinaMontada = 'cargando';
+    zona.replaceChildren(h('section', { clase: 'tarjeta bienvenida' }, h('h2', { texto: 'Abriendo la oficina…' })));
+    const db = await dbLista;
+    if (!db) {
+      zona.replaceChildren(h('section', { clase: 'tarjeta bienvenida' }, h('h2', { texto: 'Abre este panel desde Claude' }), h('p', { clase: 'secundario', texto: 'La oficina solo funciona dentro de Claude (claude.ai o la app), con tu cuenta.' })));
+      oficinaMontada = null;
+      return;
+    }
+    try {
+      const modulo = await import('./oficina/oficina.mjs');
+      oficinaMontada = await modulo.montarOficina({
+        contenedor: zona,
+        db,
+        claude: window.claude,
+        alAbrirProyecto: (slug, doc = null) => {
+          vista = { slug, doc: doc || null };
+          if (!PROYECTOS.some((p) => p.slug === slug)) vista.slug = slug;
+          mostrarApp('proyectos');
+          pintarTodo();
+          // Con un informe (el plan de mejora): directamente a él, cuando las tarjetas de arriba ya tienen su alto.
+          window.scrollTo({ top: 0 });
+          if (doc) for (const ms of [120, 500]) setTimeout(() => { const zona = document.getElementById('documentos'); if (zona && vista.doc === doc) zona.scrollIntoView({ block: 'start' }); }, ms);
+        },
+      });
+    } catch (e) {
+      console.error(e);
+      oficinaMontada = null;
+      zona.replaceChildren(h('section', { clase: 'tarjeta bienvenida' }, h('h2', { texto: 'No se pudo abrir la oficina' }), h('p', { clase: 'secundario', texto: 'Recarga la página. Si sigue igual, díselo a Claude en el chat.' })));
+    }
+  }
+  // La revalidación se lanza desde un proyecto: espera a que la oficina esté montada.
+  async function esperarOficina() {
+    for (let i = 0; i < 400; i++) {
+      if (oficinaMontada && typeof oficinaMontada === 'object') return oficinaMontada;
+      if (oficinaMontada === null) {
+        await montarOficina();
+        if (oficinaMontada && typeof oficinaMontada === 'object') return oficinaMontada;
+        if (oficinaMontada === null) return null;
+      }
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return null;
+  }
+  if (!LOCAL) {
+    document.getElementById('vistas').hidden = false;
+    for (const b of document.querySelectorAll('#vistas button')) b.addEventListener('click', () => mostrarApp(b.dataset.vista));
+  }
+
+  vista.doc = null;
+  iniciarVista();
+  if (!LOCAL) {
+    conectarNube();
+    // Al abrir el panel publicado se entra en la oficina, salvo que el enlace apunte a un proyecto.
+    mostrarApp(leerHash().slug ? 'proyectos' : 'oficina');
+  }
+  let espera;
+  window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => dibujarGraficos(false), 120); });
+  window.addEventListener('scroll', ocultarTooltip, { passive: true });
+})();
+</script>
+</body>
+</html>
